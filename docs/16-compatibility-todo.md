@@ -256,7 +256,7 @@ more, which applies the shift inside the box and clears the field, as
 | J2 | **trip DVI gate** | P0 | M | trip DVI not compared; triptrap ships the log and source but not the DVI (`trap` is MetaFont/MetaPost and not in the checkout) | build the reference DVI with the system `tex` per `triptrap/README`; compare with the `tripman.tex` allowances (or via `dvitype`) |
 | J3 | **plain and format gates** | P0 | S | **plain done (2026-12-05)**; trip DVI still open (A2), `latex.ltx` `\show` output open | see A2/A3 |
 | J4 | **CI coverage** | P1 | M | **done for the tests (2026-12-05)**: CI installs TeX Live and runs `cargo test --workspace`, including the plain byte gate, in about three minutes; the full vector/pixel gates and T3 run locally.  A four-chapter vector sample was tried and removed: with the runner's older TeX Live it ran over an hour | a T3 job on a TeX Live container; nightly full vectors/pixels/T3 |
-| J5 | **xetex sweep tool** | P1 | S | the full sweep lives in `/tmp` (`docs/14` §5) | promote to `tools/sweep-xetex.py`; expected 2355 compile/2351 draw |
+| J5 | **xetex sweep tool** | P1 | S | **done 2026-12-06**: the sweep is `tools/pgf-sweep.py` (it builds the xetex `latex.fmt`, links the manual's `plots/`/`images/` beside each block, retries a pgf-Lua block with `--lua`, and writes an SVG per block); a full run is in flight for the current numbers | `prelum/tools/pgf-sweep.py` |
 | J6 | **T3 harness growth** | P2 | M | 50 article docs | more classes/packages; keep KNOWN ceilings explicit |
 | J7 | **PDF oracle** | P0 | M | none | qpdf/poppler/mutool normalisation; object, text and pixel comparison |
 | J8 | **LaTeX l3build harness** | P1 | M | none | run selected `.lvt` groups; `.tlg` diffs normalised |
@@ -333,6 +333,7 @@ prelum/tools/check-primitives.py                       # tex 322/322, etex 52/72
 prelum/tools/trip-compare.py                           # agree 72 (frontier)
 prelum/tools/pgf-vectors.py "$PWD/.tmp/corpus" --work "$PWD/prelum/target/gate"
 prelum/tools/paragraph-fuzz.py 5 100
+prelum/tools/pgf-sweep.py
 prelum/tools/pgf-pixels.py  "$PWD/.tmp/corpus" --work "$PWD/prelum/target/gate"
 prelum/tools/t3-pixels.py                              # 44 pass / 2 known / 4 skip
 ```
