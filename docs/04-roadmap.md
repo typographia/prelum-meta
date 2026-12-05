@@ -2036,7 +2036,7 @@ Every milestone has a measurable exit criterion. No milestone is "80% done".
   and every one of them would have passed a gate written from the same belief
   twice.
 
-  `prelum/tools/refgate` runs `pdftex`, `dvitype` and `tangle` and returns a
+  `prelum/tools/prelum-refgate` runs `pdftex`, `dvitype` and `tangle` and returns a
   three-way `Run` -- `Skipped` when the tool is absent, `Failed` when the
   harness itself broke, `Ok` otherwise -- so a probe that stopped compiling
   fails the gate instead of turning it into a no-op.  Its DVI reader is a
@@ -2044,7 +2044,7 @@ Every milestone has a measurable exit criterion. No milestone is "80% done".
   one per obligation; `tools/check-refspec.py` resolves every `tex.web:NNNN`
   citation against `refs/` (a TeX Live update that moves the code breaks the
   check instead of the comment) and runs the obligation checker over
-  `tools/refgate/tests`.  `tools/burndown.py` prints the same count for every
+  `tools/prelum-refgate/tests`.  `tools/burndown.py` prints the same count for every
   spec at once -- 1,022/1,022 obligations have a test, the reference models
   included.  `docs/10-refmodels.md` is the how-to.
 

@@ -29,7 +29,7 @@ modelled in the port's own specs, where the obligation is about our code.
 
 ## The harness
 
-`prelum/tools/refgate` is a workspace crate with no dependencies and no
+`prelum/tools/prelum-refgate` is a workspace crate with no dependencies and no
 knowledge of Prelum.  It runs the three tools and reads their output:
 
 ```rust
@@ -68,7 +68,7 @@ the location of the previous `bop` (tex.web:12735).
    declaring it.
 4. `allium check spec/ref/<program>.allium` — exit 0, and `allium plan` lists
    the obligations (`rule-success.X`, `rule-failure.X.1`).
-5. Write the test in `tools/refgate/tests/<program>.rs`, named
+5. Write the test in `tools/prelum-refgate/tests/<program>.rs`, named
    `rule_success_x` / `rule_failure_x_1`.
 6. `python3 tools/check-refspec.py` — every citation resolves and every
    obligation has a test.
