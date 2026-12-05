@@ -30,9 +30,9 @@ in, and section 5 is the verification harness each item must pass.
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
 | primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
 | primitives: e-TeX | 59 / 72 by name (13 missing) | same |
-| primitives: pdfTeX | 402 / 546 by name (144 missing) | same |
-| primitives: LuaTeX | 17 / 173 by name (156 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
-| primitives: XeTeX | 466 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
+| primitives: pdfTeX | 403 / 546 by name (143 missing) | same |
+| primitives: LuaTeX | 18 / 173 by name (155 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
+| primitives: XeTeX | 468 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
@@ -42,10 +42,11 @@ one batch of e-TeX primitives landed:
 
 | item | change | evidence |
 |---|---|---|
-| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 303 known gaps | `tools/check-primitives.py` |
+| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 301 known gaps | `tools/check-primitives.py` |
 | A5 (part) | `\parshapedimen`, `\parshapeindent`, `\parshapelength`, `\currentiflevel`, verified against pdftex's transcript | prelum-expand `8299789` |
 | A6 (part) | `\gluetomu`, `\mutoglue`, with the unit-mix report | prelum-expand `8299789` |
 | A5 (part) | `\clubpenalties`, `\widowpenalties`, `\interlinepenalties`, `\displaywidowpenalties`: stored, read by index, group-restored, and used by the interline penalty insertion | prelum-expand `2d5e1fe` |
+| A6 (part) | `\suppressfontnotfounderror` (xetex) silences a missing font; `\ignoreprimitiveerror` (pdftex) is stored for `\primitive` | prelum-expand `05b9a4b` |
 | A5 (part) | `\showtokens`, `\currentiftype`, `\currentifbranch`; pdfTeX's `\ifpdfabsnum`/`\ifpdfabsdim`, LuaTeX's `\ifabsnum`/`\ifabsdim`, `\ifpdfprimitive`/`\ifprimitive`, `\quitvmode` | prelum-expand `aa40e31` |
 | A7 (part) | the nine per-character font integers (`\efcode` … `\tagcode`) are stored and read; two `\font` records of one file share them; a group does not restore them | prelum-expand `f56a1c0` |
 
