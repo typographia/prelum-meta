@@ -38,10 +38,11 @@ in, and section 5 is the verification harness each item must pass.
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
 
-All three gates were re-run on the engine that carries the work below:
-vector **2355/2355** (worst 0.07 sp, two passes), pixels **2353 pass / 1
-fail / 1 skip** (the known blocks), T3 **44 pass / 2 known / 4 skip**.  CI
-runs the workspace tests and the plain byte gate in about three minutes.
+All three gates were re-run on the engine that carries the work below
+(2026-12-06): vector **2355/2355**, worst **0.07 sp**; pixels **2353
+pass / 1 fail / 1 skip** (the same known blocks); T3 **44 pass / 2 known
+/ 4 skip** in 335 s.  CI runs the workspace tests and the plain byte gate
+in about three minutes.
 
 Since the first audit, the primitive checker covers all five engines and
 one batch of e-TeX primitives landed:
