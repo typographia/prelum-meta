@@ -46,7 +46,7 @@ one batch of e-TeX primitives landed:
 | A5 (part) | `\parshapedimen`, `\parshapeindent`, `\parshapelength`, `\currentiflevel`, verified against pdftex's transcript | prelum-expand `8299789` |
 | A6 (part) | `\gluetomu`, `\mutoglue`, with the unit-mix report | prelum-expand `8299789` |
 | A5 (part) | `\clubpenalties`, `\widowpenalties`, `\interlinepenalties`, `\displaywidowpenalties`: stored, read by index, group-restored, and used by the interline penalty insertion | prelum-expand `2d5e1fe` |
-| A5 (part) | `\showifs` lists the open conditionals with level, command, `\unless`, `\else` and entry line | prelum-expand `cb0e0a7` |
+| A5 (part) | `\showifs` lists the open conditionals with level, command, `\unless`, `\else` and entry line | prelum-expand `03c5deb` |
 | A6 (part) | `\suppressfontnotfounderror` (xetex) silences a missing font; `\ignoreprimitiveerror` (pdftex) is stored for `\primitive` | prelum-expand `6bf1c23` |
 | A5 (part) | `\showtokens`, `\currentiftype`, `\currentifbranch`; pdfTeX's `\ifpdfabsnum`/`\ifpdfabsdim`, LuaTeX's `\ifabsnum`/`\ifabsdim`, `\ifpdfprimitive`/`\ifprimitive`, `\quitvmode` | prelum-expand `aa40e31` |
 | A7 (part) | the nine per-character font integers (`\efcode` … `\tagcode`) are stored and read; two `\font` records of one file share them; a group does not restore them | prelum-expand `f56a1c0` |
