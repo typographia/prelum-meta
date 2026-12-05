@@ -134,8 +134,15 @@ months, assuming one full-time engineer.
 `\showgroups` is deferred rather than merely unimplemented: the reference
 prints the group's saved input context for some kinds
 (e.g. `(\setbox0=\hbox{)`), which the expander does not keep, so the group
-stack alone cannot reproduce the line.  `\showifs` does not have that
-problem and is done.
+stack alone cannot reproduce the line.  This is not a layering defect: the
+expander already carries `SourceSpan`s and an input stack, and TeX does not
+store a string either -- it pushes a `saved` scanner snapshot for
+box/align groups and renders it with `show_context`.  Reproducing that is
+the error-context half of A1, including the provenance of tokens that come
+from a macro (our `Spanned` tokens point at the definition site, TeX prints
+the call context).  A group-span snapshot would cover file-level contexts
+only, so the work belongs with A1 rather than in a `\showgroups` patch.
+`\showifs` does not have that problem and is done.
 
 A9's smallest case is `$$\sum$$` in plain TeX: the reference emits
 `down3 786432`, `right4 14919615`, `down3 -622596`, `setchar88`, while the
