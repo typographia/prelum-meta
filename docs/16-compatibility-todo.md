@@ -30,9 +30,9 @@ in, and section 5 is the verification harness each item must pass.
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
 | primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
 | primitives: e-TeX | 60 / 72 by name (12 missing) | same |
-| primitives: pdfTeX | 404 / 546 by name (142 missing) | same |
+| primitives: pdfTeX | 406 / 546 by name (140 missing) | same |
 | primitives: LuaTeX | 18 / 173 by name (155 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
-| primitives: XeTeX | 469 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
+| primitives: XeTeX | 471 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
 | plain byte gate | 5 documents command-for-command against pdftex; 1 ignored (display limits, A9) | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
@@ -43,13 +43,14 @@ one batch of e-TeX primitives landed:
 
 | item | change | evidence |
 |---|---|---|
-| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 300 known gaps | `tools/check-primitives.py` |
+| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 296 known gaps | `tools/check-primitives.py` |
 | A5 (part) | `\parshapedimen`, `\parshapeindent`, `\parshapelength`, `\currentiflevel`, verified against pdftex's transcript | prelum-expand `8299789` |
 | A6 (part) | `\gluetomu`, `\mutoglue`, with the unit-mix report | prelum-expand `8299789` |
 | A5 (part) | `\clubpenalties`, `\widowpenalties`, `\interlinepenalties`, `\displaywidowpenalties`: stored, read by index, group-restored, and used by the interline penalty insertion | prelum-expand `2d5e1fe` |
 | J3 (part) | a plain-TeX byte gate: `plain.fmt` is dumped from the installed `plain.tex` and five documents (hello, paragraph, glue, items, `\vsplit`) match pdftex command for command | prelum-cli `a1dc0a4` |
 | A5 (part) | `\showifs` lists the open conditionals with level, command, `\unless`, `\else` and entry line | prelum-expand `03c5deb` |
 | A6 (part) | `\suppressfontnotfounderror` (xetex) silences a missing font; `\ignoreprimitiveerror` (pdftex) is stored for `\primitive` | prelum-expand `6bf1c23` |
+| A5 (part) | `\pdffiledump`/`\filedump` and `\pdfmdfivesum`/`\mdfivesum`, with the `file` keyword and the offset/length fields | prelum-expand `f5e7842` |
 | A5 (part) | `\showtokens`, `\currentiftype`, `\currentifbranch`; pdfTeX's `\ifpdfabsnum`/`\ifpdfabsdim`, LuaTeX's `\ifabsnum`/`\ifabsdim`, `\ifpdfprimitive`/`\ifprimitive`, `\quitvmode` | prelum-expand `aa40e31` |
 | A7 (part) | the nine per-character font integers (`\efcode` … `\tagcode`) are stored and read; two `\font` records of one file share them; a group does not restore them | prelum-expand `f56a1c0` |
 
