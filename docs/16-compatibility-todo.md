@@ -24,7 +24,7 @@ in, and section 5 is the verification harness each item must pass.
 | workspace tests | **1815 pass, 0 fail** (154 binaries) | `cargo test --manifest-path prelum/Cargo.toml` |
 | specifications / obligations | **81 specs, 1354 obligations** | `allium plan spec/*.allium` summed |
 | vector gate (DVI vs SVG) | **2355 / 2355 pass, 0 fail, 0 skip**, worst 0.07 sp (two passes: the LuaTeX blocks settle on the second) | `tools/pgf-vectors.py` |
-| pixel gate (ours vs dvisvgm) | **2353 pass, 1 fail, 1 skip** | `tools/pgf-pixels.py` |
+| pixel gate (ours vs dvisvgm) | **2353 pass, 1 fail, 1 skip**, re-run at this tip; the fail and skip are the known `library-shadings/009` and `library-patterns/001` | `tools/pgf-pixels.py` |
 | T3 (xetex vs xelatex) | **44 pass, 0 fail, 2 known, 4 skipped**, 280 s; a stale `latex.fmt` is rebuilt when the engine is newer | `tools/t3-pixels.py` |
 | trip complaints agreeing | **72 of 197** (engine emits 92 `!` lines, trip.log has 182) | `tools/trip-compare.py` |
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
@@ -37,6 +37,11 @@ in, and section 5 is the verification harness each item must pass.
 | plain byte gate | 5 documents command-for-command against pdftex; 1 ignored (display limits, A9) | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
+
+All three gates were re-run on the engine that carries the work below:
+vector **2355/2355** (worst 0.07 sp, two passes), pixels **2353 pass / 1
+fail / 1 skip** (the known blocks), T3 **44 pass / 2 known / 4 skip**.  CI
+runs the workspace tests and the plain byte gate in about three minutes.
 
 Since the first audit, the primitive checker covers all five engines and
 one batch of e-TeX primitives landed:
