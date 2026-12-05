@@ -30,10 +30,10 @@ in, and section 5 is the verification harness each item must pass.
 | trip complaints agreeing | **72 of 197** (engine emits 92 `!` lines, trip.log has 182) | `tools/trip-compare.py` |
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
 | primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
-| primitives: e-TeX | 61 / 72 by name (11 missing) | same |
-| primitives: pdfTeX | 417 / 546 by name (129 missing) | same |
+| primitives: e-TeX | 63 / 72 by name (9 missing) | same |
+| primitives: pdfTeX | 419 / 546 by name (127 missing) | same |
 | primitives: LuaTeX | 25 / 173 by name (148 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
-| primitives: XeTeX | 482 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
+| primitives: XeTeX | 485 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
 | plain byte gate | **13 documents command-for-command against pdftex**, including a display with limits, `\lastlinefit`, a hyphenated kerning pair, an `\emergencystretch` paragraph with a forced break, a `\chardef` paragraph start, a reconstituted ligature word, a `\tt` hyphen, and `\pdfprimitive` | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
@@ -50,7 +50,7 @@ one batch of e-TeX primitives landed:
 
 | item | change | evidence |
 |---|---|---|
-| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 277 known gaps | `tools/check-primitives.py` |
+| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 274 known gaps | `tools/check-primitives.py` |
 | A5 (part) | `\parshapedimen`, `\parshapeindent`, `\parshapelength`, `\currentiflevel`, verified against pdftex's transcript | prelum-expand `8299789` |
 | A6 (part) | `\gluetomu`, `\mutoglue`, with the unit-mix report | prelum-expand `8299789` |
 | A5 (part) | `\clubpenalties`, `\widowpenalties`, `\interlinepenalties`, `\displaywidowpenalties`: stored, read by index, group-restored, and used by the interline penalty insertion | prelum-expand `2d5e1fe` |
@@ -64,6 +64,7 @@ one batch of e-TeX primitives landed:
 | A5 (part) | glue setting rounds as TeX does: `glue_set` is a `real` and `cur_g = round(glue_set*cur_glue)` in double precision, not an exact rational; 90 randomized paragraphs that differed by 1 sp now match `dvitype` command for command | prelum-box (this change) |
 | A5 (part) | a hyphen point across an inter-letter kern (cmr10 `n-t`) gets one discretionary placed before the kern, so the break line carries no kern and the kern is pruned from the next line; the `hyphenkern` plain document matches pdftex | prelum-par (this change) |
 | A7 (part) | the per-character font integers (`\efcode`, `\lpcode`, ...) join the format dump; layout version 10 | prelum-format (this change) |
+| A4 (part) | `\TeXXeTstate` is an integer and `\predisplaydirection` reads 0; `\creationdate` (XeTeX) reports the fixed date | prelum-expand (this change) |
 | A6 (part) | `\primitive`/`\pdfprimitive` run the primitive meaning of a name through expansion, execution and the internal-value scanner, so expl3's probes work | prelum-expand/prelum-macros (this change) |
 | A7 (part) | `\leftmarginkern`/`\rightmarginkern` exist for pdfTeX, XeTeX and LuaTeX: 0pt for an hbox until protrusion, pdfTeX's `marginkern` error (and nothing inserted) for a void or non-hbox | prelum-expand (this change) |
 | A1 (part) | a hyphenated word is reconstituted from the lig/kern cut the point sits in, so the unbroken word keeps its ligatures (`office` is `o`+`ffi`+`c`+`e`); the hyphen comes from the word's own font; the fuzz corpus falls from 42 to 2 of 100 documents | prelum-par/prelum-expand (this change) |
@@ -144,7 +145,7 @@ months, assuming one full-time engineer.
 | A1 | **trip transcript parity** | P0 | L | runs to the end, but 72/197 complaints agree; 92 `!` lines vs 182. The frontier is the output-routine order and diagnostic wording (`docs/notes/trip.md` l.298 onward) | `tools/trip-compare.py --expect 197`; every step lands with a note in `docs/notes/trip.md` |
 | A2 | **T0 DVI byte gate** | P0 | M | `trip.tex` DVI is not compared with the reference; the format test only compares the transcript, and triptrap ships `trip.log` but not `trip.dvi` | run the pinned TeX Live `tex` on `triptrap/trip.tex` per `triptrap/README`, then compare the DVI with the differences `tripman.tex` allows (`y*`/`down*` and glue ratios), or compare via `dvitype`; add to `quick-gate.sh` |
 | A3 | **plain.tex and format gates** | P0 | S–M | acceptance lists `plain.tex` → DVI byte-identical and `latex.ltx` `\show` output identical; no test found | `crates/prelum-cli/tests/plain.rs`; format `\show` dump diff |
-| A4 | **TeX-XeT / bidi primitives** | P1 | L | `beginL`, `endL`, `beginR`, `endR`, `TeXXeTstate`, `predisplaydirection` missing; XeTeX's bidi is built on it | extended `check-primitives.py`; RTL/`bidi` package corpus against xelatex |
+| A4 | **TeX-XeT / bidi primitives** | P1 | L | `\TeXXeTstate` stores the switch and `\predisplaydirection` reads 0 (left to right) (2026-12-06); `beginL`, `endL`, `beginR`, `endR` still missing: they insert direction nodes whose shipping is the layout half of XeTeX's bidi | extended `check-primitives.py`; RTL/`bidi` package corpus against xelatex |
 | A5 | **e-TeX penalty and tracing extras** | P1 | M | `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `\showgroups` missing; `\parshape*`, `\currentiflevel`/`type`/`branch`, `\showtokens`, `\lastlinefit` and the four penalty arrays are done (2026-12-05/06).  The display-widow array is stored but every line takes the text widow array: the line record does not flag a display-ending line yet. | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
 | A9 | **display math limits** | P1 | L | **done 2026-12-05**: the limits construct must clean the operator's shifted box a second time (tex.web:14192-14195); the plain `$$\sum$$` and `$$\sum_{i=1}^n i = {n(n+1)\over2}$$` documents are command-identical to pdftex | `a_display_with_limits_sets_the_same_page_as_pdftex` (no longer ignored) |
 | A10 | **hyphenation reconstitution with ligatures and kerns** | P1 | M | **done 2026-12-06**: the breaker splits a word into the lig/kern cuts of `reconstitute` and builds each discretionary with pre/post/replace from the cut, so an unbroken ligature word is unchanged and a break drops exactly the cut and the kern across the point; the hyphen is the word font's.  The fuzz corpus falls from 42 to 2 of 100 documents; the two left mix `\tt` or `\ss` with `\xspaceskip` and are tracked under A11. | `tools/paragraph-fuzz.py`; the `reconstitute`, `chardef` and `tthyph` plain documents |
