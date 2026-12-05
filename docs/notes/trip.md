@@ -863,3 +863,17 @@ in `math_shift`: a `$` seen in a number's level has to close the number and
 then let `after_math` read the display's closing `$` as tex does.  Until
 that is written, the change is out of the tree; the numbers above are what
 it buys when it is.
+
+**Complaint 72: the missing `Improper \spacefactor` is a mode difference.**
+The reference emits two of them (indices 67 and 72); the port emits the
+first and not the second.  The second is `\mark{\the\spacefactor}` at
+l.293 of trip.tex.  The port *does* complain for that construct in vertical
+mode (a unit test pins it), so the difference is the mode at that point:
+after the unmatched `}`, trip's `\aftergroup\lccode\aftergroup`\endgroup
+A`a` leaves TeX in vertical mode when the mark is scanned, while the port
+has already typeset the `A` and is horizontal.  Inserting that complaint
+would line complaints 73-80 up one for one; the port's one extra
+`Improper \spacefactor` then belongs to the deferred `\write` at l.292,
+which the reference emits later, while the port emits it at shipout.
+The next tractable frontier is therefore the mode after that
+`\aftergroup`/`\endgroup` sequence, not the space-factor scanner.
