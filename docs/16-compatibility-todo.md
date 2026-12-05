@@ -31,11 +31,11 @@ in, and section 5 is the verification harness each item must pass.
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
 | primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
 | primitives: e-TeX | 61 / 72 by name (11 missing) | same |
-| primitives: pdfTeX | 416 / 546 by name (130 missing) | same |
-| primitives: LuaTeX | 24 / 173 by name (149 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
-| primitives: XeTeX | 481 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
+| primitives: pdfTeX | 417 / 546 by name (129 missing) | same |
+| primitives: LuaTeX | 25 / 173 by name (148 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
+| primitives: XeTeX | 482 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
-| plain byte gate | **12 documents command-for-command against pdftex**, including a display with limits, `\lastlinefit`, a hyphenated kerning pair, an `\emergencystretch` paragraph with a forced break, a `\chardef` paragraph start, a reconstituted ligature word, and a `\tt` hyphen | `crates/prelum-cli/tests/plain.rs` |
+| plain byte gate | **13 documents command-for-command against pdftex**, including a display with limits, `\lastlinefit`, a hyphenated kerning pair, an `\emergencystretch` paragraph with a forced break, a `\chardef` paragraph start, a reconstituted ligature word, a `\tt` hyphen, and `\pdfprimitive` | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
 
@@ -50,7 +50,7 @@ one batch of e-TeX primitives landed:
 
 | item | change | evidence |
 |---|---|---|
-| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 279 known gaps | `tools/check-primitives.py` |
+| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 277 known gaps | `tools/check-primitives.py` |
 | A5 (part) | `\parshapedimen`, `\parshapeindent`, `\parshapelength`, `\currentiflevel`, verified against pdftex's transcript | prelum-expand `8299789` |
 | A6 (part) | `\gluetomu`, `\mutoglue`, with the unit-mix report | prelum-expand `8299789` |
 | A5 (part) | `\clubpenalties`, `\widowpenalties`, `\interlinepenalties`, `\displaywidowpenalties`: stored, read by index, group-restored, and used by the interline penalty insertion | prelum-expand `2d5e1fe` |
@@ -64,6 +64,7 @@ one batch of e-TeX primitives landed:
 | A5 (part) | glue setting rounds as TeX does: `glue_set` is a `real` and `cur_g = round(glue_set*cur_glue)` in double precision, not an exact rational; 90 randomized paragraphs that differed by 1 sp now match `dvitype` command for command | prelum-box (this change) |
 | A5 (part) | a hyphen point across an inter-letter kern (cmr10 `n-t`) gets one discretionary placed before the kern, so the break line carries no kern and the kern is pruned from the next line; the `hyphenkern` plain document matches pdftex | prelum-par (this change) |
 | A7 (part) | the per-character font integers (`\efcode`, `\lpcode`, ...) join the format dump; layout version 10 | prelum-format (this change) |
+| A6 (part) | `\primitive`/`\pdfprimitive` run the primitive meaning of a name through expansion, execution and the internal-value scanner, so expl3's probes work | prelum-expand/prelum-macros (this change) |
 | A7 (part) | `\leftmarginkern`/`\rightmarginkern` exist for pdfTeX, XeTeX and LuaTeX: 0pt for an hbox until protrusion, pdfTeX's `marginkern` error (and nothing inserted) for a void or non-hbox | prelum-expand (this change) |
 | A1 (part) | a hyphenated word is reconstituted from the lig/kern cut the point sits in, so the unbroken word keeps its ligatures (`office` is `o`+`ffi`+`c`+`e`); the hyphen comes from the word's own font; the fuzz corpus falls from 42 to 2 of 100 documents | prelum-par/prelum-expand (this change) |
 | A1 (part) | a `\chardef` character at the start of a paragraph starts it, as a character token does (tex.web:21100): `{\ss strasse}` lost its first glyph | prelum-expand (this change) |
@@ -172,7 +173,7 @@ port emits `down3 786432`, `right4 14297019`, `setchar88`.  The two
 where a shift moves horizontally; `limit_box` now packs a shifted body once
 more, which applies the shift inside the box and clears the field, as
 `clean_box` does in the reference.  Fixed in prelum-math `a39ea9c`.
-| A6 | **e-TeX unit and primitive bridges** | P1 | S–M | `\primitive`/`\pdfprimitive` are **deferred** (2026-12-06): the expander/executor path works (an expandable target inside `\message`, `A\pdfprimitive\hskip 1em B`, a name with no primitive, a `\let` copy), but expl3 probes the primitive from *scanner* positions (`\the\pdfprimitive\year`-style), where TeX's `frozen_primitive` block runs (pdftex web, around line 9050) and our scanners still look the meaning up directly -- exposing the name broke the article gate.  Needs the scanner variant before the names are bound.  `\gluetomu`/`\mutoglue` and the primitive tests (`\ifpdfprimitive`, `\ifprimitive`) are done (2026-12-05); `\ignoreprimitiveerror` is stored | unit tests + the article gate; `\primitive` behaviour on a macro/primitive table |
+| A6 | **e-TeX unit and primitive bridges** | P1 | S–M | **done 2026-12-06**: `\primitive` (XeTeX/LuaTeX) and `\pdfprimitive` (pdfTeX) install the primitive meaning on the next token, and the expander, executor and the internal-value scanner all honour it (TeX's `frozen_primitive`, pdftex web line 6872): an expandable target in `\message`, `A\pdfprimitive\hskip 1em B`, `\count0=\pdfprimitive\year`, a `\let` copy, and a name with no primitive.  The article gate (expl3 probes) stays green; the plain byte gate has a `\pdfprimitive` document.  `\gluetomu`/`\mutoglue` and the primitive tests (`\ifpdfprimitive`, `\ifprimitive`) are done (2026-12-05); `\ignoreprimitiveerror` is stored | `crates/prelum-expand/tests/primitive.rs`; the article gate |
 | A7 | **microtype hooks (e-TeX side)** | P2 | M | the nine font integers are stored and read (2026-12-05), and the format dump now carries them (2026-12-06); the protrusion/expansion *behaviour*, `\leftmarginkern`/`\rightmarginkern` now answer 0pt for an hbox (no protrusion exists yet) and report pdfTeX's error for a void or non-hbox register; `\letterspacefont` is missing | microtype package corpus; kerns and protrusion against pdflatex |
 | A8 | **diagnostic parity** | P1 | M | wording, order and recovery differ from TeX in the trip transcript; `\showbox` depth/glue forms need the trip oracle | trip 197/197 is the gate; each fix cites `tex.web` |
 
