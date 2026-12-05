@@ -34,6 +34,7 @@ in, and section 5 is the verification harness each item must pass.
 | primitives: LuaTeX | 18 / 173 by name (155 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
 | primitives: XeTeX | 469 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
+| plain byte gate | 5 documents command-for-command against pdftex; 1 ignored (display limits, A9) | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
 
@@ -46,6 +47,7 @@ one batch of e-TeX primitives landed:
 | A5 (part) | `\parshapedimen`, `\parshapeindent`, `\parshapelength`, `\currentiflevel`, verified against pdftex's transcript | prelum-expand `8299789` |
 | A6 (part) | `\gluetomu`, `\mutoglue`, with the unit-mix report | prelum-expand `8299789` |
 | A5 (part) | `\clubpenalties`, `\widowpenalties`, `\interlinepenalties`, `\displaywidowpenalties`: stored, read by index, group-restored, and used by the interline penalty insertion | prelum-expand `2d5e1fe` |
+| J3 (part) | a plain-TeX byte gate: `plain.fmt` is dumped from the installed `plain.tex` and five documents (hello, paragraph, glue, items, `\vsplit`) match pdftex command for command | prelum-cli `a1dc0a4` |
 | A5 (part) | `\showifs` lists the open conditionals with level, command, `\unless`, `\else` and entry line | prelum-expand `03c5deb` |
 | A6 (part) | `\suppressfontnotfounderror` (xetex) silences a missing font; `\ignoreprimitiveerror` (pdftex) is stored for `\primitive` | prelum-expand `6bf1c23` |
 | A5 (part) | `\showtokens`, `\currentiftype`, `\currentifbranch`; pdfTeX's `\ifpdfabsnum`/`\ifpdfabsdim`, LuaTeX's `\ifabsnum`/`\ifabsdim`, `\ifpdfprimitive`/`\ifprimitive`, `\quitvmode` | prelum-expand `aa40e31` |
@@ -123,6 +125,7 @@ months, assuming one full-time engineer.
 | A3 | **plain.tex and format gates** | P0 | S–M | acceptance lists `plain.tex` → DVI byte-identical and `latex.ltx` `\show` output identical; no test found | `crates/prelum-cli/tests/plain.rs`; format `\show` dump diff |
 | A4 | **TeX-XeT / bidi primitives** | P1 | L | `beginL`, `endL`, `beginR`, `endR`, `TeXXeTstate`, `predisplaydirection` missing; XeTeX's bidi is built on it | extended `check-primitives.py`; RTL/`bidi` package corpus against xelatex |
 | A5 | **e-TeX penalty and tracing extras** | P1 | M | `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `lastlinefit`, `\showgroups` missing; `\parshape*`, `\currentiflevel`/`type`/`branch`, `\showtokens` and the four penalty arrays are done (2026-12-05).  The display-widow array is stored but every line takes the text widow array: the line record does not flag a display-ending line yet. | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
+| A9 | **display math limits** | P1 | L | a display-style operator with limits (`\sum_{i=1}^n`) is placed differently from pdftex: the limit's levels and offsets differ, so the plain math document is an ignored test | un-ignore `a_display_with_limits_sets_the_same_page_as_pdftex`; the article math documents already agree |
 | A6 | **e-TeX unit and primitive bridges** | P1 | S–M | `\primitive` and `\ignoreprimitiveerror` still missing; `\gluetomu`/`\mutoglue` and the primitive tests (`\ifpdfprimitive`, `\ifprimitive`) are done (2026-12-05) | unit tests + `\primitive` behaviour on a macro/primitive table |
 | A7 | **microtype hooks (e-TeX side)** | P2 | M | the nine font integers are stored and read (2026-12-05), but they are not yet in the format dump; the protrusion/expansion *behaviour*, `\leftmarginkern`/`\rightmarginkern` and `\letterspacefont` are missing | microtype package corpus; kerns and protrusion against pdflatex |
 | A8 | **diagnostic parity** | P1 | M | wording, order and recovery differ from TeX in the trip transcript; `\showbox` depth/glue forms need the trip oracle | trip 197/197 is the gate; each fix cites `tex.web` |
@@ -208,8 +211,8 @@ months, assuming one full-time engineer.
 |---|---|---|---|---|---|
 | J1 | **primitive checker for all engines** | P0 | M | **done 2026-12-05**: `xetex.web` and `luatexdir/tex/commands.c` are read, the XeTeX alias table counts, the baseline is grouped by engine | `tools/check-primitives.py` |
 | J2 | **trip DVI gate** | P0 | M | trip DVI not compared; triptrap ships the log and source but not the DVI (`trap` is MetaFont/MetaPost and not in the checkout) | build the reference DVI with the system `tex` per `triptrap/README`; compare with the `tripman.tex` allowances (or via `dvitype`) |
-| J3 | **plain and format gates** | P0 | S | see A3 | new tests |
-| J4 | **CI coverage** | P1 | M | CI runs tests only; gates/T3 are manual | PR job: tests + trip + one chapter vectors; nightly: full vectors/pixels/T3; refs cache already in the workspace CI |
+| J3 | **plain and format gates** | P0 | S | **plain done (2026-12-05)**; trip DVI still open (A2), `latex.ltx` `\show` output open | see A2/A3 |
+| J4 | **CI coverage** | P1 | M | CI now runs the tests and a four-chapter vector sample; T3 and the full pixel gate are still manual (the runner has no TeX Live/xelatex) | add trip; install TeX Live for a T3 job; nightly full vectors/pixels/T3 |
 | J5 | **xetex sweep tool** | P1 | S | the full sweep lives in `/tmp` (`docs/14` §5) | promote to `tools/sweep-xetex.py`; expected 2355 compile/2351 draw |
 | J6 | **T3 harness growth** | P2 | M | 50 article docs | more classes/packages; keep KNOWN ceilings explicit |
 | J7 | **PDF oracle** | P0 | M | none | qpdf/poppler/mutool normalisation; object, text and pixel comparison |
