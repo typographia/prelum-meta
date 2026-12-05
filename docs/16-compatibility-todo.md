@@ -139,6 +139,7 @@ months, assuming one full-time engineer.
 | A4 | **TeX-XeT / bidi primitives** | P1 | L | `beginL`, `endL`, `beginR`, `endR`, `TeXXeTstate`, `predisplaydirection` missing; XeTeX's bidi is built on it | extended `check-primitives.py`; RTL/`bidi` package corpus against xelatex |
 | A5 | **e-TeX penalty and tracing extras** | P1 | M | `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `\showgroups` missing; `\parshape*`, `\currentiflevel`/`type`/`branch`, `\showtokens`, `\lastlinefit` and the four penalty arrays are done (2026-12-05/06).  The display-widow array is stored but every line takes the text widow array: the line record does not flag a display-ending line yet. | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
 | A9 | **display math limits** | P1 | L | **done 2026-12-05**: the limits construct must clean the operator's shifted box a second time (tex.web:14192-14195); the plain `$$\sum$$` and `$$\sum_{i=1}^n i = {n(n+1)\over2}$$` documents are command-identical to pdftex | `a_display_with_limits_sets_the_same_page_as_pdftex` (no longer ignored) |
+| A10 | **hyphenation reconstitution with ligatures and kerns** | P1 | M | TeX deletes a hyphenated word and reconstitutes it with `reconstitute` (tex.web:17787), so a discretionary's replacement keeps the unbroken word's ligatures (`office` is `o`+`ffi`+`c`+`e`; the disc before the `ffi` has pre-break `f-`, post-break `fi`) and a kern across the point stays in the replacement but is pruned on a break.  The engine re-sets the pieces around each point independently: `office` becomes `o f fi c e` even when no break is taken, and the 90-document `\lastlinefit` sweep hides it because it used non-ligature words.  Found by `tools/paragraph-fuzz.py` (seed 5: 8 of 20 documents differ; most are this, the rest point at `\leftskip` with hanging indentation). | `tools/paragraph-fuzz.py`; a plain document with `office` and `waffle` as the new byte gate |
 
 `\showgroups` is deferred rather than merely unimplemented: the reference
 prints the group's saved input context for some kinds
@@ -326,6 +327,7 @@ tools/check-refs.sh                                    # refs 15/15
 prelum/tools/check-primitives.py                       # tex 322/322, etex 52/72, pdftex 391/546, xetex 458/494, luatex 13/173
 prelum/tools/trip-compare.py                           # agree 72 (frontier)
 prelum/tools/pgf-vectors.py "$PWD/.tmp/corpus" --work "$PWD/prelum/target/gate"
+prelum/tools/paragraph-fuzz.py 5 100
 prelum/tools/pgf-pixels.py  "$PWD/.tmp/corpus" --work "$PWD/prelum/target/gate"
 prelum/tools/t3-pixels.py                              # 44 pass / 2 known / 4 skip
 ```
