@@ -29,10 +29,10 @@ in, and section 5 is the verification harness each item must pass.
 | trip complaints agreeing | **72 of 197** (engine emits 92 `!` lines, trip.log has 182) | `tools/trip-compare.py` |
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
 | primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
-| primitives: e-TeX | 52 / 72 by name (20 missing) | same |
-| primitives: pdfTeX | 391 / 546 by name (155 missing) | same |
+| primitives: e-TeX | 56 / 72 by name (16 missing) | same |
+| primitives: pdfTeX | 395 / 546 by name (151 missing) | same |
 | primitives: LuaTeX | 13 / 173 by name (160 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
-| primitives: XeTeX | 458 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
+| primitives: XeTeX | 462 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
@@ -42,9 +42,10 @@ one batch of e-TeX primitives landed:
 
 | item | change | evidence |
 |---|---|---|
-| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 317 known gaps | `tools/check-primitives.py` |
+| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 312 known gaps | `tools/check-primitives.py` |
 | A5 (part) | `\parshapedimen`, `\parshapeindent`, `\parshapelength`, `\currentiflevel`, verified against pdftex's transcript | prelum-expand `8299789` |
 | A6 (part) | `\gluetomu`, `\mutoglue`, with the unit-mix report | prelum-expand `8299789` |
+| A5 (part) | `\clubpenalties`, `\widowpenalties`, `\interlinepenalties`, `\displaywidowpenalties`: stored, read by index, group-restored, and used by the interline penalty insertion | prelum-expand `2d5e1fe` |
 | A7 (part) | the nine per-character font integers (`\efcode` … `\tagcode`) are stored and read; two `\font` records of one file share them; a group does not restore them | prelum-expand `f56a1c0` |
 
 The 2 T3 KNOWN blocks are device-space reader limits, not layout errors
@@ -118,9 +119,9 @@ months, assuming one full-time engineer.
 | A2 | **T0 DVI byte gate** | P0 | M | `trip.tex` DVI is not compared with the reference; the format test only compares the transcript, and triptrap ships `trip.log` but not `trip.dvi` | run the pinned TeX Live `tex` on `triptrap/trip.tex` per `triptrap/README`, then compare the DVI with the differences `tripman.tex` allows (`y*`/`down*` and glue ratios), or compare via `dvitype`; add to `quick-gate.sh` |
 | A3 | **plain.tex and format gates** | P0 | S–M | acceptance lists `plain.tex` → DVI byte-identical and `latex.ltx` `\show` output identical; no test found | `crates/prelum-cli/tests/plain.rs`; format `\show` dump diff |
 | A4 | **TeX-XeT / bidi primitives** | P1 | L | `beginL`, `endL`, `beginR`, `endR`, `TeXXeTstate`, `predisplaydirection` missing; XeTeX's bidi is built on it | extended `check-primitives.py`; RTL/`bidi` package corpus against xelatex |
-| A5 | **e-TeX penalty and tracing extras** | P1 | M | `clubpenalties`, `widowpenalties`, `interlinepenalties`, `displaywidowpenalties`, `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `lastlinefit`, `\showgroups`, `\showifs`, `\showtokens`, `\currentiftype`/`branch` missing; `\parshape*` and `\currentiflevel` are done (2026-12-05) | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
+| A5 | **e-TeX penalty and tracing extras** | P1 | M | `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `lastlinefit`, `\showgroups`, `\showifs`, `\showtokens`, `\currentiftype`/`branch` missing; `\parshape*`, `\currentiflevel` and the four penalty arrays are done (2026-12-05).  The display-widow array is stored but every line takes the text widow array: the line record does not flag a display-ending line yet. | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
 | A6 | **e-TeX unit and primitive bridges** | P1 | S–M | `\primitive`, `\ifpdfprimitive`, `\ignoreprimitiveerror` still missing; `\gluetomu`/`\mutoglue` are done (2026-12-05) | unit tests + `\primitive` behaviour on a macro/primitive table |
-| A7 | **microtype hooks (e-TeX side)** | P2 | M | the nine font integers are stored and read (2026-12-05); the protrusion/expansion *behaviour*, `\leftmarginkern`/`\rightmarginkern` and `\letterspacefont` are missing | microtype package corpus; kerns and protrusion against pdflatex |
+| A7 | **microtype hooks (e-TeX side)** | P2 | M | the nine font integers are stored and read (2026-12-05), but they are not yet in the format dump; the protrusion/expansion *behaviour*, `\leftmarginkern`/`\rightmarginkern` and `\letterspacefont` are missing | microtype package corpus; kerns and protrusion against pdflatex |
 | A8 | **diagnostic parity** | P1 | M | wording, order and recovery differ from TeX in the trip transcript; `\showbox` depth/glue forms need the trip oracle | trip 197/197 is the gate; each fix cites `tex.web` |
 
 ### B. pdfTeX and PDF (M8)
