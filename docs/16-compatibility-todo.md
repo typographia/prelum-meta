@@ -34,7 +34,7 @@ in, and section 5 is the verification harness each item must pass.
 | primitives: LuaTeX | 22 / 173 by name (151 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
 | primitives: XeTeX | 478 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
-| plain byte gate | 5 documents command-for-command against pdftex; 1 ignored (display limits, A9) | `crates/prelum-cli/tests/plain.rs` |
+| plain byte gate | **6 documents command-for-command against pdftex**, including a display with limits | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
 
@@ -55,6 +55,7 @@ one batch of e-TeX primitives landed:
 | J3 (part) | a plain-TeX byte gate: `plain.fmt` is dumped from the installed `plain.tex` and five documents (hello, paragraph, glue, items, `\vsplit`) match pdftex command for command | prelum-cli `a1dc0a4` |
 | A5 (part) | `\showifs` lists the open conditionals with level, command, `\unless`, `\else` and entry line | prelum-expand `03c5deb` |
 | A6 (part) | `\suppressfontnotfounderror` (xetex) silences a missing font; `\ignoreprimitiveerror` (pdftex) is stored for `\primitive` | prelum-expand `6bf1c23` |
+| A9 | `limit_box` packs a shifted operator body once more, so a displayed sum stands on the axis; the plain math document joins the byte gate | prelum-math `a39ea9c` |
 | A5 (part) | `\pdfsetrandomseed`/`\setrandomseed`, `\pdfuniformdeviate`/`\uniformdeviate`, `\pdfnormaldeviate`/`\normaldeviate`: the reference sequences for a pinned seed | prelum-expand `4e27e21` |
 | A5 (part) | `\pdfelapsedtime`/`\elapsedtime` and the reset primitives | prelum-expand `8842764` |
 | A5 (part) | `\pdffilemoddate`/`\filemoddate` print local time as `D:YYYYMMDDhhmmss+hh'mm'` | prelum-expand `20cc021` |
@@ -134,7 +135,7 @@ months, assuming one full-time engineer.
 | A3 | **plain.tex and format gates** | P0 | S–M | acceptance lists `plain.tex` → DVI byte-identical and `latex.ltx` `\show` output identical; no test found | `crates/prelum-cli/tests/plain.rs`; format `\show` dump diff |
 | A4 | **TeX-XeT / bidi primitives** | P1 | L | `beginL`, `endL`, `beginR`, `endR`, `TeXXeTstate`, `predisplaydirection` missing; XeTeX's bidi is built on it | extended `check-primitives.py`; RTL/`bidi` package corpus against xelatex |
 | A5 | **e-TeX penalty and tracing extras** | P1 | M | `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `lastlinefit`, `\showgroups` missing; `\parshape*`, `\currentiflevel`/`type`/`branch`, `\showtokens` and the four penalty arrays are done (2026-12-05).  The display-widow array is stored but every line takes the text widow array: the line record does not flag a display-ending line yet. | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
-| A9 | **display math limits** | P1 | L | a display-style operator with limits (`\sum_{i=1}^n`) is placed differently from pdftex: the limit's levels and offsets differ, so the plain math document is an ignored test | un-ignore `a_display_with_limits_sets_the_same_page_as_pdftex`; the article math documents already agree |
+| A9 | **display math limits** | P1 | L | **done 2026-12-05**: the limits construct must clean the operator's shifted box a second time (tex.web:14192-14195); the plain `$$\sum$$` and `$$\sum_{i=1}^n i = {n(n+1)\over2}$$` documents are command-identical to pdftex | `a_display_with_limits_sets_the_same_page_as_pdftex` (no longer ignored) |
 
 `\showgroups` is deferred rather than merely unimplemented: the reference
 prints the group's saved input context for some kinds
@@ -149,16 +150,16 @@ the call context).  A group-span snapshot would cover file-level contexts
 only, so the work belongs with A1 rather than in a `\showgroups` patch.
 `\showifs` does not have that problem and is done.
 
-A9's smallest case is `$$\sum$$` in plain TeX: the reference emits
+A9's smallest case was `$$\sum$$` in plain TeX: the reference emitted
 `down3 786432`, `right4 14919615`, `down3 -622596`, `setchar88`, while the
 port emits `down3 786432`, `right4 14297019`, `setchar88`.  The two
 622596-sp differences are the operator's `shift_amount`
 (`half(height-depth) - axis_height`, tex.web:14679): cmex10's display
 `\sum` is 1.0 pt high and 15.0 pt deep, the axis is 2.5 pt, so the shift is
--9.5 pt.  The port drops the shift when the operator is wrapped in the
-limits vlist, and the display line is centred 9.5 pt too far left, which is
-consistent with the operator's box carrying the shift in its width.  Start
-at `make_op`/`limit_box` in `prelum-math/src/convert.rs`.
+-9.5 pt.  The port placed the shifted box straight into the limits vlist,
+where a shift moves horizontally; `limit_box` now packs a shifted body once
+more, which applies the shift inside the box and clears the field, as
+`clean_box` does in the reference.  Fixed in prelum-math `a39ea9c`.
 | A6 | **e-TeX unit and primitive bridges** | P1 | S–M | `\primitive` and `\ignoreprimitiveerror` still missing; `\gluetomu`/`\mutoglue` and the primitive tests (`\ifpdfprimitive`, `\ifprimitive`) are done (2026-12-05) | unit tests + `\primitive` behaviour on a macro/primitive table |
 | A7 | **microtype hooks (e-TeX side)** | P2 | M | the nine font integers are stored and read (2026-12-05), but they are not yet in the format dump; the protrusion/expansion *behaviour*, `\leftmarginkern`/`\rightmarginkern` and `\letterspacefont` are missing | microtype package corpus; kerns and protrusion against pdflatex |
 | A8 | **diagnostic parity** | P1 | M | wording, order and recovery differ from TeX in the trip transcript; `\showbox` depth/glue forms need the trip oracle | trip 197/197 is the gate; each fix cites `tex.web` |
