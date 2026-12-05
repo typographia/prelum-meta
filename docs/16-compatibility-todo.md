@@ -1,0 +1,281 @@
+# 16 — Compatibility gaps, and the TODO that closes them
+
+This is the compatibility audit against `tex.web`, e-TeX, pdfTeX, XeTeX and
+LuaTeX, taken at the union commit that the split repositories carry (the
+merge of `master` and the old development line).  Every number below was
+measured on 2026-12-05 in `/home/nzinfo/prelum-project`; the commands are
+given so each claim can be re-run.
+
+The short answer is **no**: the TeX core is close, the LaTeX kernel and the
+pgf corpus are strong, and the XeTeX personality is usable; pdfTeX's PDF
+half, LuaTeX, the wider LaTeX ecosystem, images, annotations and the
+project's own incrementality goal are not there yet.  Section 1 is the
+per-layer verdict, section 3 is the TODO, section 4 is the order to do it
+in, and section 5 is the verification harness each item must pass.
+
+---
+
+## 1. Verdict, layer by layer
+
+### 1.1 What is measured today
+
+| measure | value | command / artifact |
+|---|---|---|
+| workspace tests | **1815 pass, 0 fail** (154 binaries) | `cargo test --manifest-path prelum/Cargo.toml` |
+| specifications / obligations | **81 specs, 1354 obligations** | `allium plan spec/*.allium` summed |
+| vector gate (DVI vs SVG) | **2355 / 2355 pass, 0 fail, 0 skip**, worst 0.06 sp | `tools/pgf-vectors.py` |
+| pixel gate (ours vs dvisvgm) | **2353 pass, 1 fail, 1 skip** | `tools/pgf-pixels.py` |
+| T3 (xetex vs xelatex) | **44 pass, 0 fail, 2 known, 4 skipped** | `tools/t3-pixels.py` |
+| trip complaints agreeing | **72 of 197** (engine emits 92 `!` lines, trip.log has 182) | `tools/trip-compare.py` |
+| trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
+| primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
+| primitives: e-TeX | 46 / 72 by name (26 missing) | same |
+| primitives: pdfTeX | 376 / 546 by name (170 missing) | same |
+| primitives: LuaTeX | 9 / 173 by name (extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
+| primitives: XeTeX | 65 `\XeTeX*` supported, 10 unsupported (`docs/14` §5) | `docs/14` |
+| DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
+| PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
+| incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
+
+The 2 T3 KNOWN blocks are device-space reader limits, not layout errors
+(`docs/15` §3): `dv-stylesheets/001` (origin rounding and hinted stems) and
+`library-patterns/001` (the readers' AA gamma).  The 4 skips are documents
+`xelatex` itself cannot set (graph drawing).
+
+### 1.2 The verdict table
+
+| layer | verdict | evidence | what "compatible" would need |
+|---|---|---|---|
+| TeX (Knuth) | **close, not certified** | every `tex.web` primitive name; trip runs to the end; DVI byte-identical for 24 article docs; trip complaint sequence only 72/197 | trip 197/197, trip DVI byte-identical, plain.tex byte gate, TeXXeT and the remaining e-TeX rules |
+| e-TeX | **partial** | 46/72 names; 26 missing (`beginL`/`endL`, penalty arrays, `\showgroups`, `\primitive`, `\currentif*`, `\gluetomu`, …) | baseline empty; oracle tests against etex/pdftex |
+| pdfTeX | **DVI personality strong, PDF absent** | `-T dvi` byte gate; `\pdfsavepos`, `\special`, colour, map/enc; 170 primitives missing, 127 of them the PDF backend | M8 PDF writer + the `\pdf*` family + images/links/annotations |
+| XeTeX | **partial, usable** | T3 44/50; LaTeX loads; `pdf:` specials draw TikZ; 10 `\XeTeX*` unsupported; interchartoks inert; features dropped | full `\XeTeX*` surface, UAX #14 line breaking, bidi, features, MATH variants, images, XDV parity |
+| LuaTeX | **minimal** | only `\directlua` + `tex.print`/`sprint`/`write`; no `node`/`token`/`pdf` libraries, no callbacks, no LuaTeX primitives | the Lua library surface, callbacks, resources, LuaTeX primitives, PDF output |
+| LaTeX2e | **kernel + article + pgf; ecosystem untested** | `latex.ltx` loads; 24 article documents byte-identical; 2355 pgf blocks | the l3build suite, a package matrix, class coverage, log parity |
+| Outputs | **SVG and DVI in production; XDV written; PDF missing** | gates above; no `-T pdf`; XDV not compared with `xetex` | PDF backend; XDV byte/pipeline gate; image inclusion |
+| Project goals | **engine compatibility ahead of product goals** | docs/01 Incrementality, docs/08 C2 | content-addressed memoisation, scene diff/patch, wasm build in CI |
+
+---
+
+## 2. How compatibility is judged
+
+The acceptance contract (`docs/02-acceptance.md`) is:
+
+- **T0** `trip.tex` → DVI byte-identical to `pdftex`.
+- **T1a/T1b** 1,516 + 2,873 pgf manual blocks → SVG structural equality
+  (page count, viewBox 0.01 pt, per-element geometry 0.05 pt).
+- **T2/T4** sampled blocks and the pgf libraries → pixel equality
+  (≤ 0.05 % differing pixels, ink in the same place).
+- **T3** 50 `article`/`beamer` + TikZ documents → pixel equality against
+  `xelatex`.
+- byte gates: `trip.tex`, `plain.tex`, `latex.ltx` format, `article` → DVI.
+
+A release is blocked by any T2–T4 failure that is not a filed reference
+defect.  The T3 KNOWN rule (`docs/02`) is the only exception, and it never
+counts as a pass.
+
+Verification assets already in the tree:
+
+| asset | what it proves |
+|---|---|
+| `tools/check-primitives.py` + `primitives.baseline` | name coverage against tex/etex/pdftex; baseline only shrinks |
+| `tools/check-obligations.py` + 81 Allium specs / 1354 obligations | every rule has a test |
+| `tools/trip-compare.py` | the complaint sequence against `trip.log` |
+| `tools/refgate` | runs `pdftex`, `dvitype`, `tangle` and reads their output |
+| `prelum-webmap` | hashes every `tex.web:N` citation |
+| `tools/pgf-vectors.py`, `pgf-pixels.py`, `t3-pixels.py` | T1/T2/T4 and T3 |
+| `tools/quick-gate.sh` | the fast loop (tests + trip + a chapter of vectors) |
+| `crates/prelum-cli/tests/article.rs` | the DVI byte gate |
+| `tools/check-layers.py`, `check-refspec.py` | architecture and spec-to-reference links |
+
+**The gaps in the verification itself are items J1–J14 in section 3.**  A
+compatibility claim that cannot be re-run is not part of this document.
+
+---
+
+## 3. The TODO
+
+Priorities: **P0** blocks the TeX-compatible claim or the product; **P1**
+needed for the named engine's compatibility; **P2** ecosystem and product;
+**P3** hardening.  Sizes: S ≤ 1 week, M ≤ 3 weeks, L ≤ 2 months, XL > 2
+months, assuming one full-time engineer.
+
+### A. Core TeX and e-TeX
+
+| id | item | pri | size | state / gap | verify |
+|---|---|---|---|---|---|
+| A1 | **trip transcript parity** | P0 | L | runs to the end, but 72/197 complaints agree; 92 `!` lines vs 182. The frontier is the output-routine order and diagnostic wording (`docs/notes/trip.md` l.298 onward) | `tools/trip-compare.py --expect 197`; every step lands with a note in `docs/notes/trip.md` |
+| A2 | **T0 DVI byte gate** | P0 | M | `trip.tex` DVI is not compared with the reference; the format test only compares the transcript, and triptrap ships `trip.log` but not `trip.dvi` | run the pinned TeX Live `tex` on `triptrap/trip.tex` per `triptrap/README`, then compare the DVI with the differences `tripman.tex` allows (`y*`/`down*` and glue ratios), or compare via `dvitype`; add to `quick-gate.sh` |
+| A3 | **plain.tex and format gates** | P0 | S–M | acceptance lists `plain.tex` → DVI byte-identical and `latex.ltx` `\show` output identical; no test found | `crates/prelum-cli/tests/plain.rs`; format `\show` dump diff |
+| A4 | **TeX-XeT / bidi primitives** | P1 | L | `beginL`, `endL`, `beginR`, `endR`, `TeXXeTstate`, `predisplaydirection` missing; XeTeX's bidi is built on it | extended `check-primitives.py`; RTL/`bidi` package corpus against xelatex |
+| A5 | **e-TeX penalty and tracing extras** | P1 | M | `clubpenalties`, `widowpenalties`, `interlinepenalties`, `displaywidowpenalties`, `parshape*`, `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `lastlinefit`, `\showgroups`, `\showifs`, `\showtokens`, `\currentif*` missing | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
+| A6 | **e-TeX unit and primitive bridges** | P1 | S–M | `\gluetomu`, `\mutoglue`, `\primitive`, `\ifpdfprimitive`, `\ignoreprimitiveerror` missing | unit tests + `\primitive` behaviour on a macro/primitive table |
+| A7 | **microtype hooks (e-TeX side)** | P2 | M | `\lpcode`, `\rpcode`, `\efcode`, `\tagcode`, `\kn*scode`, `\leftmarginkern`, `\rightmarginkern`, `\letterspacefont` missing | microtype package corpus; kerns and protrusion against pdflatex |
+| A8 | **diagnostic parity** | P1 | M | wording, order and recovery differ from TeX in the trip transcript; `\showbox` depth/glue forms need the trip oracle | trip 197/197 is the gate; each fix cites `tex.web` |
+
+### B. pdfTeX and PDF (M8)
+
+| id | item | pri | size | state / gap | verify |
+|---|---|---|---|---|---|
+| B1 | **PDF object layer and page tree** | P0 | L | no `-T pdf`; scene has no PDF writer (`docs/13` sizes it at ~1,050 lines) | new `prelum-pdf` crate; PDF structural gate (J7); the article corpus rasterised in a viewer |
+| B2 | **PDF fonts** | P0 | L | Type 1 outlines exist; no PDF embedding/subsetting/ToUnicode; OpenType/CFF emission for the xetex personality | `pdffonts`/`qpdf` on the corpus; glyph coverage and text extraction (`pdftotext`) |
+| B3 | **`\pdf*` core primitives** | P0 | L | 127 pdf-named primitives missing: `\pdfximage` family, `\pdfliteral`, `\pdfobj`/`\pdfxform`, destinations/links, outlines, `\pdfinfo`/catalog/page attrs, colour stacks, `\pdfsavepos` exists | extend `check-primitives.py` baseline; per-primitive tests vs pdflatex; qpdf object inspection |
+| B4 | **images** | P0 | M | only dvips `PSfile=` reaches the scene (`docs/15` §1.3); no PNG/JPEG/PDF inclusion, no `\includegraphics` under pdftex/xetex | image corpus (J11): raster/vector inclusion compared pixel-for-pixel with pdflatex/xelatex |
+| B5 | **annotations, links, outlines, metadata** | P0 | M | no annotation op in the scene (`docs/08` G4); no link/dest/outline primitives | qpdf JSON: /Annots, /Dest, /Outlines, /Info equal to pdflatex's on a test set |
+| B6 | **transparency groups and images in `pdf:`** | P1 | M | `/Group` ignored, `/SMask` and `pdf:image` unread, `btrans`/`etrans` untracked (`docs/15` §1.3) | hand-written `\special` tests + TikZ transparency corpus |
+| B7 | **compression, versioning, map files** | P2 | S–M | `\pdfcompresslevel`, `\pdfobjcompresslevel`, `\pdfminorversion`/`majorversion`, `\pdfmapfile`/`\pdfmapline`, `\pdftexbanner` missing | qpdf object-stream tests; map-file selection tests |
+| B8 | **functional shading parity** | P2 | M | `/ShadingType 1` + `/FunctionType 4` done; `/FunctionType 0` (sampled by PostScript at print time) paints nothing (`docs/15` §1.1) | add a reference for `base-shadings` function-type 0; pixel gate |
+| B9 | **`library-shadings/009` placement** | P2 | S–M | picture sits ~11.4 bp off (`docs/15` §1.5), every reader refuses the page | independent reader or a geometry probe; remove the FAIL |
+
+### C. XeTeX
+
+| id | item | pri | size | state / gap | verify |
+|---|---|---|---|---|---|
+| C1 | **the missing `\XeTeX*` primitives** | P1 | M | six extension ones (`picfile`, `pdffile`, `glyph`, `linebreaklocale`, `inputencoding`, `defaultencoding`) + four math ones answer `Unsupported` (`docs/14` §5) | full primitive matrix under the xetex personality; `\XeTeXglyph`/image tests |
+| C2 | **interchartoks and UAX #14** | P1 | L | `\XeTeXinterchartoks` stores the table and inserts nothing; `\XeTeXlinebreaklocale`/`skip`/`penalty` unsupported | Thai/Japanese line-breaking corpus vs xelatex; interchar class tests |
+| C3 | **bidi** | P1 | L | depends on A4; no RTL layout tests | `bidi` package documents; visual order with `\beginR`/`\endR` |
+| C4 | **font features and variations** | P1 | L | `:mapping=tex-text`, `:script=`, `:language=`, stylistic sets parsed and dropped; the shaper runs default lookups | HarfBuzz parity harness (J12); `fontspec` documents with features |
+| C5 | **MATH completeness** | P1 | M | variants and glyph assemblies unread; top-accent and math-kern parsed and unused; family index > 15 reports `Lost::Family` | `unicode-math` corpus; MATH table cases vs xelatex |
+| C6 | **native images (XDV)** | P1 | M | no `\XeTeXpicfile`/`\XeTeXpdffile`, no XDV image opcode | image corpus (J11) under xetex; dvipdfmx pipeline (J10) |
+| C7 | **XDV parity and the dvipdfmx pipeline** | P1 | S–M | the XDV writer exists and `prelum-dvi` already has `xdv_success_xdvipdfmx_accepts_the_file`; what is missing is parity with `xetex -no-pdf` (glyph ids, offsets, opcodes) and a corpus-level pipeline gate | DVI/XDV comparison with `xetex`'s output; `-T xdv` → dvipdfmx → PDF rasterised |
+| C8 | **expanded T3** | P2 | M | 50 documents, article only, 2 known + 4 skip; `beamer` and packages are in `docs/02` but not in the harness | T3 corpus generated from more chapters/classes; known rule stays explicit |
+
+### D. LuaTeX
+
+| id | item | pri | size | state / gap | verify |
+|---|---|---|---|---|---|
+| D1 | **Lua library surface** | P2 | L | only `tex.print`/`sprint`/`write`; no `node`, `token`, `pdf`, `tex` beyond printing | lualatex corpus using `node`/`token` (J9); output equality |
+| D2 | **callbacks** | P2 | L | no engine hooks (`pre_linebreak_filter`, `hpack_filter`, `shipout_filter`, …) | callback corpus; a document that changes a line break from Lua |
+| D3 | **LuaTeX primitives** | P2 | XL | 173 primitives in `luatexdir/tex/commands.c`, ~164 missing by name: `\latelua`, `\saveboxresource`/`\useboxresource`, `\attribute`/`\attributedef`, direction, `\cramped*style`, `\automatichyphen*`, … | baseline per engine; oracle tests against luatex |
+| D4 | **resources, fontloader, FFI, formats** | P3 | L | none | resource round-trip tests; `luaotfload` subset; format with Lua state |
+| D5 | **LuaTeX output** | P3 | XL | depends on B1; no `luatex` personality or PDF target | see B1's gate under a LuaLaTeX corpus |
+
+### E. LaTeX ecosystem
+
+| id | item | pri | size | state / gap | verify |
+|---|---|---|---|---|---|
+| E1 | **kernel test suite** | P1 | L | `latex.ltx` loads, but the 893 `.lvt` tests in `refs/macros/latex2e/base` are not run | l3build harness (J8), start with `testfiles-1run`, `ltcmd`, `lthooks`, `ltmarks`; compare `.tlg` |
+| E2 | **package matrix** | P2 | XL | no systematic coverage.  Dependencies: `graphicx` → B4/C6, `hyperref` → B5, `fontspec`/`unicode-math` → C4/C5, `babel`/`polyglossia` → C2/C3, `microtype` → A7/B? | one document per package, structural/pixel compare to pdflatex/xelatex; grow the matrix in CI |
+| E3 | **classes** | P2 | L | `article` and plain only; `book`/`report`/`memoir`/`beamer` untested | class corpus; T3 extension (C8) |
+| E4 | **log and warning parity** | P1 | M | trip is the model; LaTeX box/overfull warnings and package diagnostics are not compared | `.log` diff against pdflatex for the article corpus, normalised for paths/dates |
+| E5 | **format variants and portability** | P2 | M | engine-keyed formats; portability is an open decision (`docs/08` F10) | format round-trip across engines/versions; explicit failure message |
+
+### F. Outputs and typography
+
+| id | item | pri | size | state / gap | verify |
+|---|---|---|---|---|---|
+| F1 | **PDF writer** | P0 | — | same as B1; tracked there to keep one gate | — |
+| F2 | **DVI byte gate coverage** | P1 | S | 24 article documents (including amsmath and array); no trip/plain (A2/A3), no class/package matrix | extend `article.rs` to the class/package corpus |
+| F3 | **font shaping parity** | P1 | M | rustybuzz runs default lookups; no HarfBuzz differential | J12: same glyph ids/positions/advances on a font corpus |
+| F4 | **PDF font subsetting/ToUnicode** | P0 | M | part of B2 | `pdffonts`, `pdftotext` round-trip |
+
+### G. Product goals: incrementality, wasm, performance
+
+| id | item | pri | size | state / gap | verify |
+|---|---|---|---|---|---|
+| G1 | **content-addressed memoisation** | P1 | XL | decided (`docs/08` C2, comemo); no dependency, no API | edit-replay harness (J13): changed paragraph → same output as a full run; work ratio |
+| G2 | **scene diff/patch API** | P1 | L | none; the scene is recomputed wholesale | patch application equals a full scene; consumer test (svg/web) |
+| G3 | **wasm build and assets** | P2 | M | dependencies are wasm-clean by rule; `prelum-lua` has a stub; CI does not check | `cargo check --target wasm32-unknown-unknown` in CI; a `wasm-bindgen` demo |
+| G4 | **performance benchmarks** | P2 | M | no comparison with pdftex/xelatex/luatex | per-block time/memory on the corpus; incremental speedup |
+| G5 | **multi-instance / no globals** | P2 | S–M | design claim; no test | two engines in one process/threads; fuzz shared state |
+
+### H. Law, security, robustness
+
+| id | item | pri | size | state / gap | verify |
+|---|---|---|---|---|---|
+| H1 | **shell escape** | P2 | S | `\shellescape`/`\pdfshellescape` report 0 and never execute (deliberate) | policy test; document the decision |
+| H2 | **fuzzing** | P2 | M | none | fuzz lexer, DVI writer/reader, `pdf:` content streams, TFM/OTF readers |
+| H3 | **resource limits** | P2 | S–M | the gates cap memory; the library has no limit API | API + tests; a runaway document |
+| H4 | **determinism** | P3 | S | clock and random seeds are fixed for the corpus | run twice, byte-compare outputs across the corpus |
+
+### I. Verification infrastructure (do these first; they gate everything else)
+
+| id | item | pri | size | state / gap | verify |
+|---|---|---|---|---|---|
+| J1 | **primitive checker for all engines** | P0 | M | only tex/etex/pdftex; dynamic XeTeX names are missed; LuaTeX not parsed | add `xetexdir/xetex.web` and `luatexdir/tex/commands.c` (`primitive_luatex`); fix `implemented()`; per-engine baselines |
+| J2 | **trip DVI gate** | P0 | M | trip DVI not compared; triptrap ships the log and source but not the DVI (`trap` is MetaFont/MetaPost and not in the checkout) | build the reference DVI with the system `tex` per `triptrap/README`; compare with the `tripman.tex` allowances (or via `dvitype`) |
+| J3 | **plain and format gates** | P0 | S | see A3 | new tests |
+| J4 | **CI coverage** | P1 | M | CI runs tests only; gates/T3 are manual | PR job: tests + trip + one chapter vectors; nightly: full vectors/pixels/T3; refs cache already in the workspace CI |
+| J5 | **xetex sweep tool** | P1 | S | the full sweep lives in `/tmp` (`docs/14` §5) | promote to `tools/sweep-xetex.py`; expected 2355 compile/2351 draw |
+| J6 | **T3 harness growth** | P2 | M | 50 article docs | more classes/packages; keep KNOWN ceilings explicit |
+| J7 | **PDF oracle** | P0 | M | none | qpdf/poppler/mutool normalisation; object, text and pixel comparison |
+| J8 | **LaTeX l3build harness** | P1 | M | none | run selected `.lvt` groups; `.tlg` diffs normalised |
+| J9 | **LuaTeX corpus** | P2 | M | none | documents with `node`/callbacks, compared with lualatex |
+| J10 | **XDV/dvipdfmx gate** | P1 | S–M | one acceptance test exists; no corpus gate | `xetex -no-pdf` vs ours on the corpus; both through `dvipdfmx` |
+| J11 | **image corpus** | P0 | M | none | PNG/JPEG/PDF/SVG images in graphicx/TikZ, pixel compare |
+| J12 | **shaping parity** | P1 | M | none | HarfBuzz reference run on a font corpus |
+| J13 | **incremental edit-replay** | P1 | M | none | edit one paragraph; compare to a full run; measure work |
+| J14 | **fuzz targets** | P2 | M | none | cargo-fuzz, crash-free over a fixed budget |
+
+---
+
+## 4. The order
+
+### M8 — PDF (B1–B5, J7, J11)
+
+Exit: the article corpus (F2) written as PDF; a standard viewer accepts it;
+the pixel gate passes against our own SVG rasterisation; annotations, links
+and outlines equal pdflatex's on the test set; `\pdf` primitives cover
+B3–B5; `\includegraphics` works for PNG/JPEG/PDF.
+
+### M9 — core parity (A1–A6, J1–J3, H4)
+
+Exit: `tools/trip-compare.py --expect 197`; trip and plain DVI byte
+gates green; the e-TeX/TeX-XeT baseline is empty; plain and `latex.ltx`
+gates green; determinism test green.
+
+### M10 — XeTeX completeness (C1–C7, J5, J10, J12)
+
+Exit: the full 2355-block sweep under `xetex` matches `xelatex`/`dvipdfmx`
+on structural/pixel criteria; the `\XeTeX*` matrix is complete; UAX #14 and
+bidi corpora pass; XDV → dvipdfmx parity; T3 keeps its 2 KNOWN and 4 skip
+ceilings (no new knowns).
+
+### M11 — LuaTeX (D1–D3, J9)
+
+Exit: a lualatex corpus using `node`, `token` and the common callbacks
+produces the same output as lualatex; LuaTeX's primitive baseline is
+recorded (not necessarily empty); `\directlua` remains the only part a
+pdfTeX run must not see.
+
+### M12 — LaTeX ecosystem (E1–E5, J8)
+
+Exit: selected l3build groups green; the package matrix (E2) runs in CI;
+class corpus (E3) green; log parity (E4) on the article corpus.
+
+### M13 — product goals (G1–G5, J13)
+
+Exit: incremental edit-replay equals full output and moves work
+proportionally to the edit; wasm check in CI; benchmarks reported against
+the reference engines.
+
+---
+
+## 5. What is deliberately out of scope
+
+- **Shell escape execution.**  `\shellescape`/`\pdfshellescape` report 0 and
+  never run a command (H1); a build that needs it must fail loudly.
+- **A general PDF reader.**  `micro-gs` reads the content streams the
+  `pdf:` specials carry; it is not a document reader and is not becoming
+  one (`docs/13`).
+- **Byte-identical SVG against an external writer.**  No reference emits
+  our SVG; the structural normalisation in `docs/02` is the contract.
+- **TeX Live's whole package set.**  The matrix (E2) is curated and grown
+  by user-facing failures, not an aspiration to ship every `.sty`.
+
+## 6. Reproducing this audit
+
+```sh
+cd /home/nzinfo/prelum-project
+cargo test --manifest-path prelum/Cargo.toml            # 1815 pass
+tools/check-refs.sh                                    # refs 15/15
+prelum/tools/check-primitives.py                       # tex 322/322, etex 46/72, pdftex 376/546
+prelum/tools/trip-compare.py                           # agree 72 (frontier)
+prelum/tools/pgf-vectors.py "$PWD/.tmp/corpus" --work "$PWD/prelum/target/gate"
+prelum/tools/pgf-pixels.py  "$PWD/.tmp/corpus" --work "$PWD/prelum/target/gate"
+prelum/tools/t3-pixels.py                              # 44 pass / 2 known / 4 skip
+```
+
+The corpus is regenerated with
+`prelum/tools/pgf-corpus.py --out .tmp/corpus --manual-prelude`
+(2355 documents from the pinned manual).
