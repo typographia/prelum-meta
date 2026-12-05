@@ -24,6 +24,7 @@ in, and section 5 is the verification harness each item must pass.
 | workspace tests | **1815 pass, 0 fail** (154 binaries) | `cargo test --manifest-path prelum/Cargo.toml` |
 | specifications / obligations | **81 specs, 1354 obligations** | `allium plan spec/*.allium` summed |
 | vector gate (DVI vs SVG) | **2355 / 2355 pass, 0 fail, 0 skip**, worst 0.07 sp (two passes: the LuaTeX blocks settle on the second) | `tools/pgf-vectors.py` |
+| xetex sweep | **2355 / 2355 compile, 2351 with content**, 1993 s; the four blanks (`dv-stylesheets/001`, `tikz-arrows/004`, `006`, `tikz-pics/018`) are blank under pdftex too | `tools/pgf-sweep.py` |
 | pixel gate (ours vs dvisvgm) | **2353 pass, 1 fail, 1 skip**, re-run at this tip; the fail and skip are the known `library-shadings/009` and `library-patterns/001` | `tools/pgf-pixels.py` |
 | T3 (xetex vs xelatex) | **44 pass, 0 fail, 2 known, 4 skipped**, 280 s; a stale `latex.fmt` is rebuilt when the engine is newer | `tools/t3-pixels.py` |
 | trip complaints agreeing | **72 of 197** (engine emits 92 `!` lines, trip.log has 182) | `tools/trip-compare.py` |
@@ -256,7 +257,7 @@ more, which applies the shift inside the box and clears the field, as
 | J2 | **trip DVI gate** | P0 | M | trip DVI not compared; triptrap ships the log and source but not the DVI (`trap` is MetaFont/MetaPost and not in the checkout) | build the reference DVI with the system `tex` per `triptrap/README`; compare with the `tripman.tex` allowances (or via `dvitype`) |
 | J3 | **plain and format gates** | P0 | S | **plain done (2026-12-05)**; trip DVI still open (A2), `latex.ltx` `\show` output open | see A2/A3 |
 | J4 | **CI coverage** | P1 | M | **done for the tests (2026-12-05)**: CI installs TeX Live and runs `cargo test --workspace`, including the plain byte gate, in about three minutes; the full vector/pixel gates and T3 run locally.  A four-chapter vector sample was tried and removed: with the runner's older TeX Live it ran over an hour | a T3 job on a TeX Live container; nightly full vectors/pixels/T3 |
-| J5 | **xetex sweep tool** | P1 | S | **done 2026-12-06**: the sweep is `tools/pgf-sweep.py` (it builds the xetex `latex.fmt`, links the manual's `plots/`/`images/` beside each block, retries a pgf-Lua block with `--lua`, and writes an SVG per block); a full run is in flight for the current numbers | `prelum/tools/pgf-sweep.py` |
+| J5 | **xetex sweep tool** | P1 | S | **done 2026-12-06**: `tools/pgf-sweep.py` builds the xetex `latex.fmt`, links the manual's `plots/`/`images/` beside each block, retries a pgf-Lua block with `--lua`, and writes an SVG per block.  Full run at this tip: 2355/2355 compile, 2351 with content, 1993 s; the four blanks are blank under pdftex too | `prelum/tools/pgf-sweep.py` |
 | J6 | **T3 harness growth** | P2 | M | 50 article docs | more classes/packages; keep KNOWN ceilings explicit |
 | J7 | **PDF oracle** | P0 | M | none | qpdf/poppler/mutool normalisation; object, text and pixel comparison |
 | J8 | **LaTeX l3build harness** | P1 | M | none | run selected `.lvt` groups; `.tlg` diffs normalised |
