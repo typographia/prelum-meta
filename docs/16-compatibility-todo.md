@@ -23,9 +23,9 @@ in, and section 5 is the verification harness each item must pass.
 |---|---|---|
 | workspace tests | **1815 pass, 0 fail** (154 binaries) | `cargo test --manifest-path prelum/Cargo.toml` |
 | specifications / obligations | **81 specs, 1354 obligations** | `allium plan spec/*.allium` summed |
-| vector gate (DVI vs SVG) | **2355 / 2355 pass, 0 fail, 0 skip**, worst 0.06 sp | `tools/pgf-vectors.py` |
+| vector gate (DVI vs SVG) | **2355 / 2355 pass, 0 fail, 0 skip**, worst 0.07 sp (two passes: the LuaTeX blocks settle on the second) | `tools/pgf-vectors.py` |
 | pixel gate (ours vs dvisvgm) | **2353 pass, 1 fail, 1 skip** | `tools/pgf-pixels.py` |
-| T3 (xetex vs xelatex) | **44 pass, 0 fail, 2 known, 4 skipped** | `tools/t3-pixels.py` |
+| T3 (xetex vs xelatex) | **44 pass, 0 fail, 2 known, 4 skipped**, 280 s; a stale `latex.fmt` is rebuilt when the engine is newer | `tools/t3-pixels.py` |
 | trip complaints agreeing | **72 of 197** (engine emits 92 `!` lines, trip.log has 182) | `tools/trip-compare.py` |
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
 | primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
@@ -227,7 +227,7 @@ at `make_op`/`limit_box` in `prelum-math/src/convert.rs`.
 | J1 | **primitive checker for all engines** | P0 | M | **done 2026-12-05**: `xetex.web` and `luatexdir/tex/commands.c` are read, the XeTeX alias table counts, the baseline is grouped by engine | `tools/check-primitives.py` |
 | J2 | **trip DVI gate** | P0 | M | trip DVI not compared; triptrap ships the log and source but not the DVI (`trap` is MetaFont/MetaPost and not in the checkout) | build the reference DVI with the system `tex` per `triptrap/README`; compare with the `tripman.tex` allowances (or via `dvitype`) |
 | J3 | **plain and format gates** | P0 | S | **plain done (2026-12-05)**; trip DVI still open (A2), `latex.ltx` `\show` output open | see A2/A3 |
-| J4 | **CI coverage** | P1 | M | CI now runs the tests and a four-chapter vector sample; T3 and the full pixel gate are still manual (the runner has no TeX Live/xelatex) | add trip; install TeX Live for a T3 job; nightly full vectors/pixels/T3 |
+| J4 | **CI coverage** | P1 | M | CI installs TeX Live, runs the tests (including the plain byte gate) and a four-chapter vector sample; T3 and the full pixel gate are still manual | add trip; T3 job; nightly full vectors/pixels/T3 |
 | J5 | **xetex sweep tool** | P1 | S | the full sweep lives in `/tmp` (`docs/14` §5) | promote to `tools/sweep-xetex.py`; expected 2355 compile/2351 draw |
 | J6 | **T3 harness growth** | P2 | M | 50 article docs | more classes/packages; keep KNOWN ceilings explicit |
 | J7 | **PDF oracle** | P0 | M | none | qpdf/poppler/mutool normalisation; object, text and pixel comparison |
