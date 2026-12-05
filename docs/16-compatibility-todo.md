@@ -227,7 +227,7 @@ at `make_op`/`limit_box` in `prelum-math/src/convert.rs`.
 | J1 | **primitive checker for all engines** | P0 | M | **done 2026-12-05**: `xetex.web` and `luatexdir/tex/commands.c` are read, the XeTeX alias table counts, the baseline is grouped by engine | `tools/check-primitives.py` |
 | J2 | **trip DVI gate** | P0 | M | trip DVI not compared; triptrap ships the log and source but not the DVI (`trap` is MetaFont/MetaPost and not in the checkout) | build the reference DVI with the system `tex` per `triptrap/README`; compare with the `tripman.tex` allowances (or via `dvitype`) |
 | J3 | **plain and format gates** | P0 | S | **plain done (2026-12-05)**; trip DVI still open (A2), `latex.ltx` `\show` output open | see A2/A3 |
-| J4 | **CI coverage** | P1 | M | CI installs TeX Live, runs the tests (including the plain byte gate) and a four-chapter vector sample; T3 and the full pixel gate are still manual | add trip; T3 job; nightly full vectors/pixels/T3 |
+| J4 | **CI coverage** | P1 | M | CI installs TeX Live and runs the workspace tests, including the plain byte gate; the full vector/pixel gates and T3 run locally.  A four-chapter vector sample was tried and removed: with the runner's older TeX Live it ran over an hour and the sample needs the full reference tree | a T3 job on a TeX Live container; nightly full vectors/pixels/T3 |
 | J5 | **xetex sweep tool** | P1 | S | the full sweep lives in `/tmp` (`docs/14` §5) | promote to `tools/sweep-xetex.py`; expected 2355 compile/2351 draw |
 | J6 | **T3 harness growth** | P2 | M | 50 article docs | more classes/packages; keep KNOWN ceilings explicit |
 | J7 | **PDF oracle** | P0 | M | none | qpdf/poppler/mutool normalisation; object, text and pixel comparison |
