@@ -29,12 +29,12 @@ in, and section 5 is the verification harness each item must pass.
 | trip complaints agreeing | **72 of 197** (engine emits 92 `!` lines, trip.log has 182) | `tools/trip-compare.py` |
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
 | primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
-| primitives: e-TeX | 60 / 72 by name (12 missing) | same |
-| primitives: pdfTeX | 413 / 546 by name (133 missing) | same |
+| primitives: e-TeX | 61 / 72 by name (11 missing) | same |
+| primitives: pdfTeX | 414 / 546 by name (132 missing) | same |
 | primitives: LuaTeX | 22 / 173 by name (151 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
-| primitives: XeTeX | 478 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
+| primitives: XeTeX | 479 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
-| plain byte gate | **6 documents command-for-command against pdftex**, including a display with limits | `crates/prelum-cli/tests/plain.rs` |
+| plain byte gate | **8 documents command-for-command against pdftex**, including a display with limits, `\lastlinefit`, and a hyphenated kerning pair | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
 
@@ -48,7 +48,7 @@ one batch of e-TeX primitives landed:
 
 | item | change | evidence |
 |---|---|---|
-| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 282 known gaps | `tools/check-primitives.py` |
+| J1 | the checker reads `xetex.web` and `luatexdir/tex/commands.c`, understands the XeTeX alias table, and groups the baseline by engine; 281 known gaps | `tools/check-primitives.py` |
 | A5 (part) | `\parshapedimen`, `\parshapeindent`, `\parshapelength`, `\currentiflevel`, verified against pdftex's transcript | prelum-expand `8299789` |
 | A6 (part) | `\gluetomu`, `\mutoglue`, with the unit-mix report | prelum-expand `8299789` |
 | A5 (part) | `\clubpenalties`, `\widowpenalties`, `\interlinepenalties`, `\displaywidowpenalties`: stored, read by index, group-restored, and used by the interline penalty insertion | prelum-expand `2d5e1fe` |
@@ -58,6 +58,9 @@ one batch of e-TeX primitives landed:
 | A9 | `limit_box` packs a shifted operator body once more, so a displayed sum stands on the axis; the plain math document joins the byte gate | prelum-math `a39ea9c` |
 | A5 (part) | `\pdfsetrandomseed`/`\setrandomseed`, `\pdfuniformdeviate`/`\uniformdeviate`, `\pdfnormaldeviate`/`\normaldeviate`: the reference sequences for a pinned seed | prelum-expand `4e27e21` |
 | A5 (part) | `\pdfelapsedtime`/`\elapsedtime` and the reset primitives | prelum-expand `8842764` |
+| A5 (part) | `\lastlinefit`: the active-node shortfall/glue are carried through the pass, the final line's badness uses `fract`, and the parfillskip is widened by `active_short - active_glue`; the new plain document matches pdftex | prelum-par/prelum-expand (this change) |
+| A5 (part) | glue setting rounds as TeX does: `glue_set` is a `real` and `cur_g = round(glue_set*cur_glue)` in double precision, not an exact rational; 90 randomized paragraphs that differed by 1 sp now match `dvitype` command for command | prelum-box (this change) |
+| A5 (part) | a hyphen point across an inter-letter kern (cmr10 `n-t`) gets one discretionary placed before the kern, so the break line carries no kern and the kern is pruned from the next line; the `hyphenkern` plain document matches pdftex | prelum-par (this change) |
 | A5 (part) | `\pdffilemoddate`/`\filemoddate` print local time as `D:YYYYMMDDhhmmss+hh'mm'` | prelum-expand `20cc021` |
 | A5 (part) | `\pdffiledump`/`\filedump` and `\pdfmdfivesum`/`\mdfivesum`, with the `file` keyword and the offset/length fields | prelum-expand `f5e7842` |
 | A5 (part) | `\showtokens`, `\currentiftype`, `\currentifbranch`; pdfTeX's `\ifpdfabsnum`/`\ifpdfabsdim`, LuaTeX's `\ifabsnum`/`\ifabsdim`, `\ifpdfprimitive`/`\ifprimitive`, `\quitvmode` | prelum-expand `aa40e31` |
@@ -134,7 +137,7 @@ months, assuming one full-time engineer.
 | A2 | **T0 DVI byte gate** | P0 | M | `trip.tex` DVI is not compared with the reference; the format test only compares the transcript, and triptrap ships `trip.log` but not `trip.dvi` | run the pinned TeX Live `tex` on `triptrap/trip.tex` per `triptrap/README`, then compare the DVI with the differences `tripman.tex` allows (`y*`/`down*` and glue ratios), or compare via `dvitype`; add to `quick-gate.sh` |
 | A3 | **plain.tex and format gates** | P0 | S–M | acceptance lists `plain.tex` → DVI byte-identical and `latex.ltx` `\show` output identical; no test found | `crates/prelum-cli/tests/plain.rs`; format `\show` dump diff |
 | A4 | **TeX-XeT / bidi primitives** | P1 | L | `beginL`, `endL`, `beginR`, `endR`, `TeXXeTstate`, `predisplaydirection` missing; XeTeX's bidi is built on it | extended `check-primitives.py`; RTL/`bidi` package corpus against xelatex |
-| A5 | **e-TeX penalty and tracing extras** | P1 | M | `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `lastlinefit`, `\showgroups` missing; `\parshape*`, `\currentiflevel`/`type`/`branch`, `\showtokens` and the four penalty arrays are done (2026-12-05).  The display-widow array is stored but every line takes the text widow array: the line record does not flag a display-ending line yet. | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
+| A5 | **e-TeX penalty and tracing extras** | P1 | M | `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `\showgroups` missing; `\parshape*`, `\currentiflevel`/`type`/`branch`, `\showtokens`, `\lastlinefit` and the four penalty arrays are done (2026-12-05/06).  The display-widow array is stored but every line takes the text widow array: the line record does not flag a display-ending line yet. | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
 | A9 | **display math limits** | P1 | L | **done 2026-12-05**: the limits construct must clean the operator's shifted box a second time (tex.web:14192-14195); the plain `$$\sum$$` and `$$\sum_{i=1}^n i = {n(n+1)\over2}$$` documents are command-identical to pdftex | `a_display_with_limits_sets_the_same_page_as_pdftex` (no longer ignored) |
 
 `\showgroups` is deferred rather than merely unimplemented: the reference
