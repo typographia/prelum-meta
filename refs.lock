@@ -1,0 +1,16 @@
+# path<TAB>url<TAB>commit
+refs/editor/texmacs	https://github.com/texmacs/texmacs.git	b54a51ddbad80a1217907182ca86a96625f8f350
+refs/engines/retex	https://gitlab.com/severin-lemaignan/retex.git	7b990d76c4d84aa0dc5195be8df7c850640e08da
+refs/engines/retex-zonr	https://github.com/zonr/reTeX.git	7f2a2638adc52339342aa969867dbc28a3135c06
+refs/engines/rustex	https://github.com/FlexiFormal/RusTeX.git	6d64266aac27b50dff69ea544e56d8c8053539ba
+refs/engines/tectonic	https://github.com/tectonic-typesetting/tectonic.git	d2224d9ba4185f952fd3d982eccd1f444dbdf895
+refs/engines/texlive-source	https://github.com/TeX-Live/texlive-source.git	87771671b2ea0599e263006cfb405569061d9938
+refs/engines/texres	https://github.com/leoliu0/texres.git	081b816c4fee02198588c3bbe833e24f96de5a2e
+refs/incremental/comemo	https://github.com/typst/comemo.git	5944487f5e9d11949038662df4b307ec56f153b3
+refs/incremental/typst	https://github.com/typst/typst.git	84cca406aafe7f830ed3f37f1cc6f0c8b6b65a03
+refs/macros/latex2e	https://github.com/latex3/latex2e.git	276ed08962e93eef71dcb98a6080cad8b98f6cce
+refs/macros/pgf	https://github.com/pgf-tikz/pgf.git	f8665b683f0a9448d7a1f1198d5caf56fa4707dc
+refs/render/dvisvgm	https://github.com/mgieseki/dvisvgm.git	396ca3081730c244a28da8a42de4d72662b9fa4a
+refs/render/katex-rs	https://github.com/xu-cheng/katex-rs.git	1bc50c3ad641a38f81e827b6f315ffeb3d4f6b03
+refs/render/mathjax	https://github.com/mathjax/MathJax-src.git	fb987178c2d279a99b0db5ea02e751691703955e
+refs/render/ratex	https://github.com/erweixin/ratex.git	f0ef2cf7c15d85c41743d4bd2df19759cf0dfee3
