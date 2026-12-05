@@ -31,9 +31,9 @@ in, and section 5 is the verification harness each item must pass.
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
 | primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
 | primitives: e-TeX | 67 / 72 by name (5 missing) | same |
-| primitives: pdfTeX | 419 / 546 by name (127 missing) | same |
+| primitives: pdfTeX | 423 / 546 by name (123 missing) | same |
 | primitives: LuaTeX | 25 / 173 by name (148 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
-| primitives: XeTeX | 485 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
+| primitives: XeTeX | 489 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
 | plain byte gate | **22 documents command-for-command against pdftex**, including a display with limits, `\lastlinefit`, a hyphenated kerning pair, an `\emergencystretch` paragraph with a forced break, a `\chardef` paragraph start, a reconstituted ligature word, a `\tt` hyphen, `\pdfprimitive`, a mark with `\vadjust`, `\halign`, `\valign` (also after a `\halign` with a nonzero tabskip), an insertion, \cleaders/\xleaders with \vcenter and the math styles, `\span`/`\omit` with a two-row `\valign`, an e-TeX saved page discard and split discard, and an inner `\lastbox`; further tests compare a refused page `\lastbox` (both engines exit 1) and a dumped `\savinghyphcodes` format on both engines | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
@@ -91,7 +91,7 @@ The 2 T3 KNOWN blocks are device-space reader limits, not layout errors
 |---|---|---|---|
 | TeX (Knuth) | **close, not certified** | every `tex.web` primitive name; trip runs to the end; DVI byte-identical for 24 article docs; trip complaint sequence only 72/197 | trip 197/197, trip DVI byte-identical, plain.tex byte gate, TeXXeT and the remaining e-TeX rules |
 | e-TeX | **partial** | 67/72 names; missing `beginL`/`endL`/`beginR`/`endR` and `\showgroups` | baseline empty; oracle tests against etex/pdftex |
-| pdfTeX | **DVI personality strong, PDF absent** | `-T dvi` byte gate; `\pdfsavepos`, `\special`, colour, map/enc; 170 primitives missing, 127 of them the PDF backend | M8 PDF writer + the `\pdf*` family + images/links/annotations |
+| pdfTeX | **DVI personality strong, PDF absent** | `-T dvi` byte gate; `\pdfsavepos`, `\special`, colour, map/enc; 123 primitives missing, nearly all of them the PDF backend | M8 PDF writer + the `\pdf*` family + images/links/annotations |
 | XeTeX | **partial, usable** | T3 44/50; LaTeX loads; `pdf:` specials draw TikZ; 10 `\XeTeX*` unsupported; interchartoks inert; features dropped | full `\XeTeX*` surface, UAX #14 line breaking, bidi, features, MATH variants, images, XDV parity |
 | LuaTeX | **minimal** | only `\directlua` + `tex.print`/`sprint`/`write`; no `node`/`token`/`pdf` libraries, no callbacks, no LuaTeX primitives | the Lua library surface, callbacks, resources, LuaTeX primitives, PDF output |
 | LaTeX2e | **kernel + article + pgf; ecosystem untested** | `latex.ltx` loads; 24 article documents byte-identical; 2355 pgf blocks | the l3build suite, a package matrix, class coverage, log parity |
