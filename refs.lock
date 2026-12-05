@@ -1,16 +1,17 @@
-# path<TAB>url<TAB>commit
-refs/editor/texmacs	https://github.com/texmacs/texmacs.git	b54a51ddbad80a1217907182ca86a96625f8f350
-refs/engines/retex	https://gitlab.com/severin-lemaignan/retex.git	7b990d76c4d84aa0dc5195be8df7c850640e08da
-refs/engines/retex-zonr	https://github.com/zonr/reTeX.git	7f2a2638adc52339342aa969867dbc28a3135c06
-refs/engines/rustex	https://github.com/FlexiFormal/RusTeX.git	6d64266aac27b50dff69ea544e56d8c8053539ba
-refs/engines/tectonic	https://github.com/tectonic-typesetting/tectonic.git	d2224d9ba4185f952fd3d982eccd1f444dbdf895
-refs/engines/texlive-source	https://github.com/TeX-Live/texlive-source.git	87771671b2ea0599e263006cfb405569061d9938
-refs/engines/texres	https://github.com/leoliu0/texres.git	081b816c4fee02198588c3bbe833e24f96de5a2e
-refs/incremental/comemo	https://github.com/typst/comemo.git	5944487f5e9d11949038662df4b307ec56f153b3
-refs/incremental/typst	https://github.com/typst/typst.git	84cca406aafe7f830ed3f37f1cc6f0c8b6b65a03
-refs/macros/latex2e	https://github.com/latex3/latex2e.git	276ed08962e93eef71dcb98a6080cad8b98f6cce
-refs/macros/pgf	https://github.com/pgf-tikz/pgf.git	f8665b683f0a9448d7a1f1198d5caf56fa4707dc
-refs/render/dvisvgm	https://github.com/mgieseki/dvisvgm.git	396ca3081730c244a28da8a42de4d72662b9fa4a
-refs/render/katex-rs	https://github.com/xu-cheng/katex-rs.git	1bc50c3ad641a38f81e827b6f315ffeb3d4f6b03
-refs/render/mathjax	https://github.com/mathjax/MathJax-src.git	fb987178c2d279a99b0db5ea02e751691703955e
-refs/render/ratex	https://github.com/erweixin/ratex.git	f0ef2cf7c15d85c41743d4bd2df19759cf0dfee3
+# refs.lock -- pinned reference trees for Prelum.
+# path	url	commit	licence-file	sha256
+editor/texmacs	https://github.com/texmacs/texmacs.git	b54a51ddbad80a1217907182ca86a96625f8f350	LICENSE	8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903
+engines/retex	https://gitlab.com/severin-lemaignan/retex.git	7b990d76c4d84aa0dc5195be8df7c850640e08da	LICENSE	a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499
+engines/retex-zonr	https://github.com/zonr/reTeX.git	7f2a2638adc52339342aa969867dbc28a3135c06	LICENSE	6550580653bee565c2b41310f0b6f6208d9f0a9a981b04ce08438d7d19d03d6f
+engines/rustex	https://github.com/FlexiFormal/RusTeX.git	6d64266aac27b50dff69ea544e56d8c8053539ba	-	-
+engines/tectonic	https://github.com/tectonic-typesetting/tectonic.git	d2224d9ba4185f952fd3d982eccd1f444dbdf895	LICENSE	814a258f76e420b25cb3c07172eb2b3956f34cefbf0a650413b78e65c425f306
+engines/texlive-source	https://github.com/TeX-Live/texlive-source.git	87771671b2ea0599e263006cfb405569061d9938	-	-
+engines/texres	https://github.com/leoliu0/texres.git	081b816c4fee02198588c3bbe833e24f96de5a2e	LICENSE	c95a7a38c53c5ecc156a7d627694a954fbcb861c17eb25445b88718e5402f54d
+incremental/comemo	https://github.com/typst/comemo.git	5944487f5e9d11949038662df4b307ec56f153b3	LICENSE-MIT	508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1
+incremental/typst	https://github.com/typst/typst.git	84cca406aafe7f830ed3f37f1cc6f0c8b6b65a03	LICENSE	62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a
+macros/latex2e	https://github.com/latex3/latex2e.git	276ed08962e93eef71dcb98a6080cad8b98f6cce	LICENSE	5f05fcf6ef25a6c31bccd2df7c0c46b23107bbeb2ce5cdba74efb5cc357f4dbb
+macros/pgf	https://github.com/pgf-tikz/pgf.git	f8665b683f0a9448d7a1f1198d5caf56fa4707dc	doc/generic/pgf/licenses/LICENSE	6cbb74dbbeb221c7eb183a78a48eb9f4fe5bdc7e357059e0266eb3e0f592618b
+render/dvisvgm	https://github.com/mgieseki/dvisvgm.git	396ca3081730c244a28da8a42de4d72662b9fa4a	COPYING	8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903
+render/katex-rs	https://github.com/xu-cheng/katex-rs.git	1bc50c3ad641a38f81e827b6f315ffeb3d4f6b03	LICENSE-MIT	4e79a60632408909e568195de4cebfd075198763c9cace86b04ef0338524bcec
+render/mathjax	https://github.com/mathjax/MathJax-src.git	fb987178c2d279a99b0db5ea02e751691703955e	LICENSE	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+render/ratex	https://github.com/erweixin/ratex.git	f0ef2cf7c15d85c41743d4bd2df19759cf0dfee3	LICENSE	f65e10eaa978c50a58c5e792110b4be5014b865edcb2ade49076bfcc98fa92b0
