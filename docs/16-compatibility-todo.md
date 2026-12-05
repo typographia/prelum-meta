@@ -126,6 +126,17 @@ months, assuming one full-time engineer.
 | A4 | **TeX-XeT / bidi primitives** | P1 | L | `beginL`, `endL`, `beginR`, `endR`, `TeXXeTstate`, `predisplaydirection` missing; XeTeX's bidi is built on it | extended `check-primitives.py`; RTL/`bidi` package corpus against xelatex |
 | A5 | **e-TeX penalty and tracing extras** | P1 | M | `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `lastlinefit`, `\showgroups` missing; `\parshape*`, `\currentiflevel`/`type`/`branch`, `\showtokens` and the four penalty arrays are done (2026-12-05).  The display-widow array is stored but every line takes the text widow array: the line record does not flag a display-ending line yet. | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
 | A9 | **display math limits** | P1 | L | a display-style operator with limits (`\sum_{i=1}^n`) is placed differently from pdftex: the limit's levels and offsets differ, so the plain math document is an ignored test | un-ignore `a_display_with_limits_sets_the_same_page_as_pdftex`; the article math documents already agree |
+
+A9's smallest case is `$$\sum$$` in plain TeX: the reference emits
+`down3 786432`, `right4 14919615`, `down3 -622596`, `setchar88`, while the
+port emits `down3 786432`, `right4 14297019`, `setchar88`.  The two
+622596-sp differences are the operator's `shift_amount`
+(`half(height-depth) - axis_height`, tex.web:14679): cmex10's display
+`\sum` is 1.0 pt high and 15.0 pt deep, the axis is 2.5 pt, so the shift is
+-9.5 pt.  The port drops the shift when the operator is wrapped in the
+limits vlist, and the display line is centred 9.5 pt too far left, which is
+consistent with the operator's box carrying the shift in its width.  Start
+at `make_op`/`limit_box` in `prelum-math/src/convert.rs`.
 | A6 | **e-TeX unit and primitive bridges** | P1 | S–M | `\primitive` and `\ignoreprimitiveerror` still missing; `\gluetomu`/`\mutoglue` and the primitive tests (`\ifpdfprimitive`, `\ifprimitive`) are done (2026-12-05) | unit tests + `\primitive` behaviour on a macro/primitive table |
 | A7 | **microtype hooks (e-TeX side)** | P2 | M | the nine font integers are stored and read (2026-12-05), but they are not yet in the format dump; the protrusion/expansion *behaviour*, `\leftmarginkern`/`\rightmarginkern` and `\letterspacefont` are missing | microtype package corpus; kerns and protrusion against pdflatex |
 | A8 | **diagnostic parity** | P1 | M | wording, order and recovery differ from TeX in the trip transcript; `\showbox` depth/glue forms need the trip oracle | trip 197/197 is the gate; each fix cites `tex.web` |
