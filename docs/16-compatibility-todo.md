@@ -159,18 +159,20 @@ months, assuming one full-time engineer.
 | A13 | **`\looseness`** | P2 | M | the parameter is stored and reset at `\par` (`interp.rs`), but the breaker ignores it: `\hsize=120pt \tolerance=10000 \looseness=2` over a 20-line word list differs from pdftex at the first line, while 0 and negative values happen to agree.  TeX keys the active nodes by line number when `\looseness<>0` (`easy_line:=max_halfword`, tex.web:16717) and then picks the node whose line count is closest to the requested looseness in its direction, ties by demerits (tex.web:17222); our search keeps one state per break and fitness, so the alternative line counts are gone.  A faithful fix widens the DP to (break, line, fitness) states and ports the selection | `dvitype` on the repro; the paragraph fuzz does not set `\looseness` yet |
 | A14 | **`\parshape` and line-number classes** | P1 | M | the search keeps one state per (break, fitness) and uses the **minimum** line number of the paths that reach it; with `\parshape` a break must be reachable through paths with different line counts and widths, as TeX's line-number classes allow (`easy_line`, tex.web:16717).  Repro: seed 9 document 77 of `tools/paragraph-fuzz.py` (`\hsize=90pt \parindent=-1em \leftskip=0pt plus 1em \parshape=2 1em 40pt 10pt 80pt`): both engines' earlier lines agree, then ours keeps `office` whole where pdftex hyphenates `of-fice`; the same text without the `\parshape` matches.  A prototype line-class DP (states keyed by break and line, separate passive history and active set, TeX's looseness selection) was written and **reverted**: it removed the crash on shaped documents but kept the wrong `office` choice, so the cause is in the active-node bookkeeping (deactivation/artificial with several classes), not only the width.  The same machinery is what `\looseness` needs (A13) | `tools/paragraph-fuzz.py 9 80` (3 documents); the text without `\parshape` is command-identical |
 
-`\showgroups` is deferred rather than merely unimplemented: the reference
-prints the group's saved input context for some kinds
-(e.g. `(\setbox0=\hbox{)`), which the expander does not keep, so the group
-stack alone cannot reproduce the line.  This is not a layering defect: the
-expander already carries `SourceSpan`s and an input stack, and TeX does not
-store a string either -- it pushes a `saved` scanner snapshot for
-box/align groups and renders it with `show_context`.  Reproducing that is
-the error-context half of A1, including the provenance of tokens that come
-from a macro (our `Spanned` tokens point at the definition site, TeX prints
-the call context).  A group-span snapshot would cover file-level contexts
-only, so the work belongs with A1 rather than in a `\showgroups` patch.
-`\showifs` does not have that problem and is done.
+`\showgroups` is deferred rather than merely unimplemented.  The context
+inside the parentheses is not the lexer's input line: `show_save_groups`
+(etex.ch:3519) calls `print_group(true)` and then `@<Show the box context@>`
+(etex.ch:3614), which renders the group's `saved(-4)` box context
+(`\setbox<n>=`, `\global`, the shift), `saved(-3)/saved(-2)` pack spec and
+amount (`to`/`spread`) and `saved(-1)` line number.  Our `Group::Box`
+already keeps the `BoxTarget` (register, append with shift, insert,
+vadjust), the spec and the kind, so this is not an architectural flaw and
+needs no token-provenance layer.  What is missing is (a) the line recorded
+when a group is pushed, and (b) TeX's exact save-stack quirks for the
+adjusted hbox, align entry, insert and math groups (pdftex prints
+`(\insert0{)` for a `\vadjust` body, for instance).  A faithful patch is a
+save-stack bookkeeping job around `push_group`, independent of A1's error
+context.  `\showifs` does not have that problem and is done.
 
 A9's smallest case was `$$\sum$$` in plain TeX: the reference emitted
 `down3 786432`, `right4 14919615`, `down3 -622596`, `setchar88`, while the
