@@ -27,7 +27,7 @@ in, and section 5 is the verification harness each item must pass.
 | xetex sweep | **2355 / 2355 compile, 2351 with content**, 1993 s; the four blanks (`dv-stylesheets/001`, `tikz-arrows/004`, `006`, `tikz-pics/018`) are blank under pdftex too | `tools/pgf-sweep.py` |
 | pixel gate (ours vs dvisvgm) | **2353 pass, 1 fail, 1 skip**, re-run at this tip; the fail and skip are the known `library-shadings/009` and `library-patterns/001` | `tools/pgf-pixels.py` |
 | T3 (xetex vs xelatex) | **44 pass, 0 fail, 2 known, 4 skipped**, 280 s; a stale `latex.fmt` is rebuilt when the engine is newer | `tools/t3-pixels.py` |
-| trip complaints agreeing | **72 of 197** (engine emits 92 `!` lines, trip.log has 182) | `tools/trip-compare.py` |
+| trip complaints agreeing | **72 of 197** (the port records 121 complaints, the reference log 197; the first divergence is still the `\spacefactor` at l.293) | `tools/trip-compare.py` |
 | trip trace lines | 1291 of 1980, first 377 identical | `docs/notes/trip.md` |
 | primitives: `tex.web` | **322 / 322 by name** | `tools/check-primitives.py` |
 | primitives: e-TeX | 67 / 72 by name (5 missing) | same |
