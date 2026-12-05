@@ -34,7 +34,7 @@ in, and section 5 is the verification harness each item must pass.
 | primitives: LuaTeX | 22 / 173 by name (151 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
 | primitives: XeTeX | 479 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
-| plain byte gate | **8 documents command-for-command against pdftex**, including a display with limits, `\lastlinefit`, and a hyphenated kerning pair | `crates/prelum-cli/tests/plain.rs` |
+| plain byte gate | **9 documents command-for-command against pdftex**, including a display with limits, `\lastlinefit`, a hyphenated kerning pair, and an `\emergencystretch` paragraph with a forced break | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
 
@@ -61,6 +61,7 @@ one batch of e-TeX primitives landed:
 | A5 (part) | `\lastlinefit`: the active-node shortfall/glue are carried through the pass, the final line's badness uses `fract`, and the parfillskip is widened by `active_short - active_glue`; the new plain document matches pdftex | prelum-par/prelum-expand (this change) |
 | A5 (part) | glue setting rounds as TeX does: `glue_set` is a `real` and `cur_g = round(glue_set*cur_glue)` in double precision, not an exact rational; 90 randomized paragraphs that differed by 1 sp now match `dvitype` command for command | prelum-box (this change) |
 | A5 (part) | a hyphen point across an inter-letter kern (cmr10 `n-t`) gets one discretionary placed before the kern, so the break line carries no kern and the kern is pruned from the next line; the `hyphenkern` plain document matches pdftex | prelum-par (this change) |
+| A1 (part) | the breaker's artificial-demerits rule now fires for the last surviving active node, as TeX's dynamic `prev_r=active`/`link(r)=last_active` test does; a final pass with `\emergencystretch` no longer loses a forced break and sets one overfull line | prelum-par (this change) |
 | A5 (part) | `\pdffilemoddate`/`\filemoddate` print local time as `D:YYYYMMDDhhmmss+hh'mm'` | prelum-expand `20cc021` |
 | A5 (part) | `\pdffiledump`/`\filedump` and `\pdfmdfivesum`/`\mdfivesum`, with the `file` keyword and the offset/length fields | prelum-expand `f5e7842` |
 | A5 (part) | `\showtokens`, `\currentiftype`, `\currentifbranch`; pdfTeX's `\ifpdfabsnum`/`\ifpdfabsdim`, LuaTeX's `\ifabsnum`/`\ifabsdim`, `\ifpdfprimitive`/`\ifprimitive`, `\quitvmode` | prelum-expand `aa40e31` |
