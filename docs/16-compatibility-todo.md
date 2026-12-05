@@ -131,6 +131,12 @@ months, assuming one full-time engineer.
 | A5 | **e-TeX penalty and tracing extras** | P1 | M | `savinghyphcodes`, `savingvdiscards`, `pagediscards`/`splitdiscards`, `lastlinefit`, `\showgroups` missing; `\parshape*`, `\currentiflevel`/`type`/`branch`, `\showtokens` and the four penalty arrays are done (2026-12-05).  The display-widow array is stored but every line takes the text widow array: the line record does not flag a display-ending line yet. | name baseline empty; targeted tests against etex/pdftex (`\showifs` transcripts) |
 | A9 | **display math limits** | P1 | L | a display-style operator with limits (`\sum_{i=1}^n`) is placed differently from pdftex: the limit's levels and offsets differ, so the plain math document is an ignored test | un-ignore `a_display_with_limits_sets_the_same_page_as_pdftex`; the article math documents already agree |
 
+`\showgroups` is deferred rather than merely unimplemented: the reference
+prints the group's saved input context for some kinds
+(e.g. `(\setbox0=\hbox{)`), which the expander does not keep, so the group
+stack alone cannot reproduce the line.  `\showifs` does not have that
+problem and is done.
+
 A9's smallest case is `$$\sum$$` in plain TeX: the reference emits
 `down3 786432`, `right4 14919615`, `down3 -622596`, `setchar88`, while the
 port emits `down3 786432`, `right4 14297019`, `setchar88`.  The two
