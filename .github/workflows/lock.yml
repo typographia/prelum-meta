@@ -1,0 +1,24 @@
+name: lock
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  refs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate refs.lock
+        run: |
+          awk -F'\t' 'BEGIN { bad = 0 } !/^#/ && NF != 3 { printf "line %d: expected 3 tab-separated fields\n", NR; bad = 1 } END { exit bad }' refs.lock
+          tab=$(printf '\t')
+          while IFS="$tab" read -r path url sha; do
+            case "$path" in ''|'#'*) continue ;; esac
+            case "$path" in refs/*) ;; *) echo "bad path: $path"; exit 1 ;; esac
+            case "$url" in https://*) ;; *) echo "bad url: $url"; exit 1 ;; esac
+            [ "${#sha}" -eq 40 ] || { echo "bad commit: $sha"; exit 1; }
+            case "$sha" in *[!0-9a-f]*) echo "bad commit: $sha"; exit 1 ;; esac
+          done < refs.lock
+          echo "refs.lock is valid"
