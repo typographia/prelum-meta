@@ -35,7 +35,7 @@ in, and section 5 is the verification harness each item must pass.
 | primitives: LuaTeX | 25 / 173 by name (148 missing; extraction incomplete, see J1) | same + `luatexdir/tex/commands.c` |
 | primitives: XeTeX | 485 / 494 by name; 10 answer Unsupported (`docs/14` §5) | same |
 | DVI byte gate | 24 `article` documents command-for-command with pdflatex | `crates/prelum-cli/tests/article.rs` |
-| plain byte gate | **17 documents command-for-command against pdftex**, including a display with limits, `\lastlinefit`, a hyphenated kerning pair, an `\emergencystretch` paragraph with a forced break, a `\chardef` paragraph start, a reconstituted ligature word, a `\tt` hyphen, `\pdfprimitive`, a mark with `\vadjust`, `\halign`, `\valign`, and an insertion | `crates/prelum-cli/tests/plain.rs` |
+| plain byte gate | **18 documents command-for-command against pdftex**, including a display with limits, `\lastlinefit`, a hyphenated kerning pair, an `\emergencystretch` paragraph with a forced break, a `\chardef` paragraph start, a reconstituted ligature word, a `\tt` hyphen, `\pdfprimitive`, a mark with `\vadjust`, `\halign`, `\valign`, an insertion, and \cleaders/\xleaders with \vcenter and the math styles | `crates/prelum-cli/tests/plain.rs` |
 | PDF output | **absent** (`-T svg`/`dvi`/`xdv` only) | `crates/prelum-cli/src/main.rs` |
 | incrementality | **designed, not implemented** (`docs/01`, `docs/08` C2) | no `comemo` in `Cargo.lock` |
 
