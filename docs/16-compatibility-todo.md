@@ -342,9 +342,10 @@ the reference engines.
 
 ```sh
 cd /home/nzinfo/prelum-project
-cargo test --manifest-path prelum/Cargo.toml            # 1815 pass
+cargo test --manifest-path prelum/Cargo.toml            # 1873 pass
+cargo build --release --manifest-path prelum/Cargo.toml -p prelum-cli --features lua  # the corpus gates run Lua blocks with --lua
 tools/check-refs.sh                                    # refs 15/15
-prelum/tools/check-primitives.py                       # tex 322/322, etex 52/72, pdftex 391/546, xetex 458/494, luatex 13/173
+prelum/tools/check-primitives.py                       # tex 322/322, etex 67/72, pdftex 423/546, xetex 489/494, luatex 25/173
 prelum/tools/trip-compare.py                           # agree 72 (frontier)
 prelum/tools/pgf-vectors.py "$PWD/.tmp/corpus" --work "$PWD/prelum/target/gate"
 prelum/tools/paragraph-fuzz.py 5 100
